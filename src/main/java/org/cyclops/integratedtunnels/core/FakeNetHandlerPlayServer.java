@@ -16,6 +16,7 @@ import net.minecraft.network.protocol.game.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ClientDebugInfo;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.PositionMoveRotation;
@@ -104,7 +105,7 @@ public class FakeNetHandlerPlayServer extends ServerGamePacketListenerImpl {
             public Channel channel() {
                 return super.channel();
             }
-        }, player, new CommonListenerCookie(null, 1, null, false, ConnectionType.NEOFORGE));
+        }, player, new CommonListenerCookie(null, 1, null, false, new ClientDebugInfo(), ConnectionType.NEOFORGE));
     }
 
     @Override

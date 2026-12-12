@@ -84,7 +84,7 @@ public class FluidHandlerBlock implements ResourceHandler<FluidResource> {
             return 0;
         }
         Fluid fluid = resource.getFluid();
-        BlockState block = fluid.getFluidType().getBlockForFluidState(world, blockPos, fluid.defaultFluidState());
+        BlockState block = fluid.defaultFluidState().createLegacyBlock();
         if (block.isAir()) {
             return 0;
         }
@@ -143,7 +143,7 @@ public class FluidHandlerBlock implements ResourceHandler<FluidResource> {
                 }
 
                 Fluid fluid = FluidHandlerBlock.this.uncommittedFilled.getFluid();
-                BlockState block = fluid.getFluidType().getBlockForFluidState(world, blockPos, fluid.defaultFluidState());
+                BlockState block = fluid.defaultFluidState().createLegacyBlock();
                 FluidHandlerBlock.this.world.setBlock(FluidHandlerBlock.this.blockPos, block, 11);
                 FluidHandlerBlock.this.uncommittedFilled = FluidStack.EMPTY;
             }

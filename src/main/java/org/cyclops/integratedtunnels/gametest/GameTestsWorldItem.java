@@ -12,12 +12,17 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import org.cyclops.cyclopscore.gametest.GameTest;
 import org.cyclops.integrateddynamics.RegistryEntries;
 import org.cyclops.integrateddynamics.api.part.PartPos;
+import org.cyclops.integrateddynamics.api.part.PartTarget;
+import org.cyclops.integrateddynamics.api.part.aspect.IAspectWrite;
+import org.cyclops.integrateddynamics.api.part.aspect.property.IAspectProperties;
+import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypeBoolean;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypeInteger;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueObjectTypeItemStack;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypes;
 import org.cyclops.integrateddynamics.core.helper.PartHelpers;
 import org.cyclops.integratedtunnels.Reference;
 import org.cyclops.integratedtunnels.part.PartTypes;
+import org.cyclops.integratedtunnels.part.aspect.TunnelAspectWriteBuilders;
 import org.cyclops.integratedtunnels.part.aspect.TunnelAspects;
 
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.createVariableForValue;
@@ -172,6 +177,56 @@ public class GameTestsWorldItem {
             helper.assertContainerEmpty(POS.west());
             helper.assertTrue(donkey.getInventory().getItem(2).is(Items.APPLE), "Donkey slot was not exported");
         });
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    public void testWorldItemExporterDispenseWaterBucket(GameTestHelper helper) {
+        setupDispenseExporter(helper, new ItemStack(Items.WATER_BUCKET), true);
+
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.WATER, POS.north());
+            helper.assertContainerContains(POS.west(), Items.BUCKET);
+            helper.assertItemEntityNotPresent(Items.WATER_BUCKET, POS.north(), 2);
+        });
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    public void testWorldItemExporterDispenseWithoutBehaviourDrops(GameTestHelper helper) {
+        setupDispenseExporter(helper, new ItemStack(Items.STONE), true);
+
+        helper.succeedWhen(() -> {
+            helper.assertContainerEmpty(POS.west());
+            helper.assertItemEntityPresent(Items.STONE, POS.north(), 1);
+        });
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    public void testWorldItemExporterNoDispenseWaterBucketDrops(GameTestHelper helper) {
+        setupDispenseExporter(helper, new ItemStack(Items.WATER_BUCKET), false);
+
+        helper.succeedWhen(() -> {
+            helper.assertContainerEmpty(POS.west());
+            helper.assertBlockNotPresent(Blocks.WATER, POS.north());
+            helper.assertItemEntityPresent(Items.WATER_BUCKET, POS.north(), 1);
+        });
+    }
+
+    protected void setupDispenseExporter(GameTestHelper helper, ItemStack stack, boolean dispense) {
+        helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
+        PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS), Direction.WEST, PartTypes.INTERFACE_ITEM, new ItemStack(PartTypes.INTERFACE_ITEM.getItem()));
+        PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS), Direction.NORTH, PartTypes.EXPORTER_WORLD_ITEM, new ItemStack(PartTypes.EXPORTER_WORLD_ITEM.getItem()));
+        helper.setBlock(POS.west(), Blocks.CHEST);
+        ChestBlockEntity chestIn = helper.getBlockEntity(POS.west(), ChestBlockEntity.class);
+        chestIn.setItem(0, stack);
+
+        PartPos exporterPos = PartPos.of(helper.getLevel(), helper.absolutePos(POS), Direction.NORTH);
+        IAspectWrite<?, ?> aspect = TunnelAspects.Write.World.ENTITYITEM_BOOLEAN_EXPORT;
+        PartHelpers.PartStateHolder partStateHolder = PartHelpers.getPart(exporterPos);
+        IAspectProperties properties = aspect.getProperties(partStateHolder.getPart(), PartTarget.fromCenter(exporterPos), partStateHolder.getState());
+        properties.setValue(TunnelAspectWriteBuilders.World.PROP_DISPENSE, ValueTypeBoolean.ValueBoolean.of(dispense));
+        partStateHolder.getState().setAspectProperties(aspect, properties);
+        placeVariableInWriter(helper, helper.getLevel(), exporterPos, aspect,
+                createVariableForValue(helper.getLevel(), ValueTypes.BOOLEAN, ValueTypeBoolean.ValueBoolean.of(true)));
     }
 
 }

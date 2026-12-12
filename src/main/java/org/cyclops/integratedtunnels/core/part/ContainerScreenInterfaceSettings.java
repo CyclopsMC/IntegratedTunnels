@@ -110,16 +110,18 @@ public class ContainerScreenInterfaceSettings extends ContainerScreenPartSetting
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        super.extractBackground(guiGraphics, mouseX, mouseY, partialTicks);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        super.extractBackground(guiGraphics);
         guiGraphics.text(font, IModHelpers.get().getL10NHelpers().localize("gui.integratedtunnels.partsettings.channel.interface"),
                 leftPos + 8, topPos + 112, IModHelpers.get().getBaseHelpers().RGBAToInt(0, 0, 0, 255), false);
-        numberFieldChannelInterface.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+        numberFieldChannelInterface.extractRenderState(guiGraphics);
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
-        super.extractLabels(guiGraphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics) {
+        super.extractLabels(guiGraphics);
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
 
         if (isHovering(-20, 0, 18, 18, mouseX, mouseY)) {
             drawTooltip(Lists.newArrayList(Component.translatable("gui.integrateddynamics.part_offsets")), guiGraphics, mouseX, mouseY);

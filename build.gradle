@@ -1,5 +1,5 @@
 plugins {
-    id 'net.neoforged.moddev' version '2.0.147'
+    id 'net.neoforged.moddev' version '2.0.150'
     id 'net.darkhax.curseforgegradle' version '1.1.28'
 	id 'com.github.kt3k.coveralls' version '2.12.0'
     id 'com.diffplug.spotless' version '7.2.1'
@@ -122,6 +122,7 @@ repositories {
             username = project.findProperty("gpr.user") ?: System.getenv("MAVEN_USERNAME") ?: System.getenv("GITHUB_USER")
             password = project.findProperty("gpr.key") ?: System.getenv("MAVEN_KEY") ?: System.getenv("GITHUB_TOKEN")
         }
+        content { includeGroupAndSubgroups('org.cyclops') }
     }
 }
 
@@ -152,16 +153,17 @@ dependencies {
         }
     }
 
-    // Add something like 'integratedtunnelscompat_version_local=0.1.0-DEV' to your gradle.properties if you want to use a custom local Integrated Tunnels Compat version.
-    if(secrets.integratedtunnelscompat_version_local) {
-        shadow("org.cyclops.integratedtunnelscompat:integratedtunnelscompat-${project.minecraft_version}-neoforge:${secrets.integratedtunnelscompat_version_local}") {
-            transitive = false
-        }
-    } else {
-        shadow("org.cyclops.integratedtunnelscompat:integratedtunnelscompat-${project.integratedtunnelscompat_version}") {
-            transitive = false
-        }
-    }
+    // TODO: re-enable once IntegratedTunnels-Compat is updated to 26.4; the shaded older build was compiled against the previous Minecraft version
+//    // Add something like 'integratedtunnelscompat_version_local=0.1.0-DEV' to your gradle.properties if you want to use a custom local Integrated Tunnels Compat version.
+//    if(secrets.integratedtunnelscompat_version_local) {
+//        shadow("org.cyclops.integratedtunnelscompat:integratedtunnelscompat-${project.minecraft_version}-neoforge:${secrets.integratedtunnelscompat_version_local}") {
+//            transitive = false
+//        }
+//    } else {
+//        shadow("org.cyclops.integratedtunnelscompat:integratedtunnelscompat-${project.integratedtunnelscompat_version}") {
+//            transitive = false
+//        }
+//    }
 
     if(secrets.commoncapabilities_version_local) {
         implementation "org.cyclops.commoncapabilities:commoncapabilities-${project.minecraft_version}-neoforge:${secrets.commoncapabilities_version_local}"
