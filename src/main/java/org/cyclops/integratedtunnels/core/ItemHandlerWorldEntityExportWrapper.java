@@ -1,12 +1,15 @@
 package org.cyclops.integratedtunnels.core;
 
 import com.google.common.collect.Iterators;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
-import net.minecraft.core.dispenser.DispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehavior;
+import net.minecraft.core.dispenser.DropItemDispenseBehavior;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -51,7 +54,7 @@ public class ItemHandlerWorldEntityExportWrapper implements IIngredientComponent
 
     private final IIngredientComponentStorage<ItemStack, Integer> dispenseResultHandler;
 
-    private static final DefaultDispenseItemBehavior DISPENSE_ITEM_DIRECTLY = new DefaultDispenseItemBehavior();
+    private static final List<DispenseBehavior> DISPENSE_ITEM_DIRECTLY = List.of(DropItemDispenseBehavior.INSTANCE);
 
     @Nullable
     private ItemStack simulatedStack;
@@ -98,7 +101,7 @@ public class ItemHandlerWorldEntityExportWrapper implements IIngredientComponent
                                                BlockSource blockSource, ItemStack itemStack) {
         ItemStack remaining = dispenseResultHandler.insert(itemStack, false);
         if (!remaining.isEmpty()) {
-            DISPENSE_ITEM_DIRECTLY.dispense(blockSource, remaining);
+            DispenseBehavior.dispense(DISPENSE_ITEM_DIRECTLY, blockSource, remaining);
         }
     }
 
@@ -148,10 +151,10 @@ public class ItemHandlerWorldEntityExportWrapper implements IIngredientComponent
 
     protected void insertActual(ItemStack stack) {
         if (this.dispense) {
-            DispenseItemBehavior behaviorDispenseItem = DispenserBlock.DISPENSER_REGISTRY.get(stack.getItem());
-            if (behaviorDispenseItem.getClass() != DefaultDispenseItemBehavior.class) {
+            Holder<List<DispenseBehavior>> behaviors = stack.get(DataComponents.DISPENSE_BEHAVIOR);
+            if (behaviors != null && behaviors.value().stream().anyMatch(behavior -> behavior != DropItemDispenseBehavior.INSTANCE)) {
                 BlockSource blockSource = getBlockSource();
-                ItemStack result = behaviorDispenseItem.dispense(blockSource, stack.copy());
+                ItemStack result = DispenseBehavior.dispense(behaviors.value(), blockSource, stack.copy());
                 if (!result.isEmpty()) {
                     handleDispenseResult(this.dispenseResultHandler, blockSource, result);
                 }

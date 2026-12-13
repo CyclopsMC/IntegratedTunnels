@@ -15,7 +15,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -410,8 +410,8 @@ public class ItemStorageBlockWrapper implements IIngredientComponentStorage<Item
                 updateBlockEntityComponents(world, pos, itemStack);
                 itemBlock.getBlock().setPlacedBy(world, pos, blockState, player, itemStack);
                 if (GeneralConfig.worldInteractionEvents) {
-                    SoundType soundtype = world.getBlockState(pos).getBlock().getSoundType(world.getBlockState(pos), world, pos, player);
-                    world.playSound(player, pos, soundtype.getPlaceSound(), SoundSource.BLOCKS, (soundtype.getVolume() + 1.0F) / 2.0F, soundtype.getPitch() * 0.8F); // Sound
+                    BlockSoundSet sounds = world.getBlockState(pos).getSounds(world, pos, player);
+                    sounds.placeSound().ifPresent(placeSound -> world.playSound(player, pos, placeSound, SoundSource.BLOCKS, (sounds.volume() + 1.0F) / 2.0F, sounds.pitch() * 0.8F));
                 }
                 if (blockUpdate) {
                     sendBlockUpdate();

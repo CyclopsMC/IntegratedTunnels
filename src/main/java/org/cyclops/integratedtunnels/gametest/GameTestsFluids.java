@@ -500,7 +500,7 @@ public class GameTestsFluids {
         // Place empty variable in importer
         ItemStack variableAspectImporter = createVariableForValue(helper.getLevel(), ValueTypes.LIST, ValueTypeList.ValueList.ofAll(
                 ValueObjectTypeFluidStack.ValueFluidStack.of(new FluidStack(Fluids.LAVA, 100)),
-                ValueObjectTypeFluidStack.ValueFluidStack.of(new FluidStack(Fluids.FLOWING_LAVA, 100))
+                ValueObjectTypeFluidStack.ValueFluidStack.of(new FluidStack(RegistryEntries.FLUID_MENRIL_RESIN.get(), 100))
         ));
         placeVariableInWriter(helper, helper.getLevel(), PartPos.of(helper.getLevel(), helper.absolutePos(POS), Direction.WEST), TunnelAspects.Write.Fluid.LIST_IMPORT, variableAspectImporter);
 
@@ -535,7 +535,7 @@ public class GameTestsFluids {
         // Place empty variable in importer
         ItemStack variableAspect = createVariableForValue(helper.getLevel(), ValueTypes.LIST, ValueTypeList.ValueList.ofAll(
                 ValueObjectTypeFluidStack.ValueFluidStack.of(new FluidStack(Fluids.LAVA, 100)),
-                ValueObjectTypeFluidStack.ValueFluidStack.of(new FluidStack(Fluids.FLOWING_LAVA, 100))
+                ValueObjectTypeFluidStack.ValueFluidStack.of(new FluidStack(RegistryEntries.FLUID_MENRIL_RESIN.get(), 100))
         ));
         placeVariableInWriter(helper, helper.getLevel(), PartPos.of(helper.getLevel(), helper.absolutePos(POS), Direction.WEST), TunnelAspects.Write.Fluid.LIST_IMPORT, variableAspect);
 
@@ -651,7 +651,7 @@ public class GameTestsFluids {
         // Place variable in exporter
         ItemStack variableAspect = createVariableForValue(helper.getLevel(), ValueTypes.LIST, ValueTypeList.ValueList.ofAll(
                 ValueObjectTypeFluidStack.ValueFluidStack.of(new FluidStack(Fluids.LAVA, 1000)),
-                ValueObjectTypeFluidStack.ValueFluidStack.of(new FluidStack(Fluids.FLOWING_LAVA, 1000))
+                ValueObjectTypeFluidStack.ValueFluidStack.of(new FluidStack(RegistryEntries.FLUID_MENRIL_RESIN.get(), 1000))
         ));
         placeVariableInWriter(helper, helper.getLevel(), PartPos.of(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST), TunnelAspects.Write.World.FLUID_LIST_EXPORT, variableAspect);
 

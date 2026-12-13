@@ -58,7 +58,7 @@ public class FluidStorageBlockWrapper implements IIngredientComponentStorage<Flu
 
     protected void postInsert(FluidStack moved) {
         if (moved != null && GeneralConfig.worldInteractionEvents) {
-            SoundEvent soundevent = moved.getFluid().getFluidType().getSound(moved, SoundActions.BUCKET_EMPTY);
+            SoundEvent soundevent = moved.getFluid().getSound(SoundActions.BUCKET_EMPTY);
             if (soundevent != null) {
                 world.playSound(null, pos, soundevent, SoundSource.BLOCKS, 1.0F, 1.0F);
             }
@@ -70,10 +70,7 @@ public class FluidStorageBlockWrapper implements IIngredientComponentStorage<Flu
 
     protected void postExtract(FluidStack moved) {
         if (moved != null && GeneralConfig.worldInteractionEvents) {
-            SoundEvent soundevent = moved.getFluid().getFluidType().getSound(moved, SoundActions.BUCKET_FILL);
-            if (soundevent != null) {
-                world.playSound(null, pos, soundevent, SoundSource.BLOCKS, 1.0F, 1.0F);
-            }
+            moved.getFluid().getPickupSound().ifPresent(soundevent -> world.playSound(null, pos, soundevent, SoundSource.BLOCKS, 1.0F, 1.0F));
         }
     }
 
@@ -100,7 +97,7 @@ public class FluidStorageBlockWrapper implements IIngredientComponentStorage<Flu
     @Override
     public FluidStack insert(@Nonnull FluidStack stack, TransactionContext transaction) {
         if (world.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)
-                && stack.getFluid().getFluidType().isVaporizedOnPlacement(world, pos, stack)) {
+                && stack.getFluid().isVaporizedOnPlacement(world, pos, stack)) {
             return FluidStack.EMPTY;
         }
 
