@@ -1,6 +1,13 @@
 package org.cyclops.integratedtunnels.gametest;
 
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import org.cyclops.integrateddynamics.RegistryEntries;
 import org.cyclops.integrateddynamics.api.network.INetwork;
 import org.cyclops.integrateddynamics.api.network.IPartNetwork;
 import org.cyclops.integrateddynamics.api.part.IPartState;
@@ -82,6 +89,33 @@ public class GameTestHelpersIntegratedTunnels {
         INetwork network = NetworkHelpers.getNetworkChecked(partPos.getPos().getLevel(true), partPos.getPos().getBlockPos(), partPos.getSide());
         network.setPriorityAndChannel(new PartNetworkElement<>(partType, partPos),
                 partType.getPriority(partState), partType.getChannel(partState));
+    }
+
+    /**
+     * Apply an offset enhancement to the given part, which increases its maximum target offset.
+     * @param helper The game test helper.
+     * @param partPos The position of the part.
+     * @param offset The value of the offset enhancement.
+     */
+    public static void applyOffsetEnhancement(GameTestHelper helper, PartPos partPos, int offset) {
+        PartHelpers.PartStateHolder partStateHolder = PartHelpers.getPart(partPos);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack itemStack = new ItemStack(RegistryEntries.ITEM_ENHANCEMENT_OFFSET);
+        RegistryEntries.ITEM_ENHANCEMENT_OFFSET.get().setEnhancementValue(itemStack, offset);
+        player.setItemInHand(InteractionHand.MAIN_HAND, itemStack);
+        RegistryEntries.ITEM_ENHANCEMENT_OFFSET.get().applyEnhancement(partStateHolder.getPart(), partStateHolder.getState(),
+                itemStack, player, InteractionHand.MAIN_HAND);
+    }
+
+    /**
+     * Configure the target offset of the given part, in the same way as the offset gui does.
+     * @param partPos The position of the part.
+     * @param offset The target offset.
+     * @return If the offset is within the maximum target offset of the part.
+     */
+    public static boolean setTargetOffset(PartPos partPos, Vec3i offset) {
+        PartHelpers.PartStateHolder partStateHolder = PartHelpers.getPart(partPos);
+        return ((IPartType) partStateHolder.getPart()).setTargetOffset(partStateHolder.getState(), partPos, offset);
     }
 
     /**
