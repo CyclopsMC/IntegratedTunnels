@@ -1,8 +1,15 @@
 # Changelog for Minecraft 1.21.1
 All notable changes to this project will be documented in this file.
 
+<a name="1.21.1-1.13.2"></a>
+## [1.21.1-1.13.2](https://github.com/CyclopsMC/IntegratedTunnels/compare/1.21.1-1.13.1...1.21.1-1.13.2) - 2026-12-16 09:55:03
+
+
+### Fixed
+* Fix crash when changing the offset of an active filtering interface (#408), Closes #407
+
 <a name="1.21.1-1.13.1"></a>
-## [1.21.1-1.13.1](https://github.com/CyclopsMC/IntegratedTunnels/compare/1.21.1-1.13.0...1.21.1-1.13.1) - 2026-11-07 16:28:30
+## [1.21.1-1.13.1](https://github.com/CyclopsMC/IntegratedTunnels/compare/1.21.1-1.13.0...1.21.1-1.13.1) - 2026-11-07 16:28:30 +0100
 
 
 ### Added
