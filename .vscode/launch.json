@@ -1,0 +1,71 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "Client",
+      "presentation": {
+        "group": "Mod Development - IntegratedTunnels",
+        "order": 0
+      },
+      "projectName": "IntegratedTunnels",
+      "mainClass": "net.neoforged.devlaunch.Main",
+      "args": [
+        "@/Users/kroeser/Documents/Development/mc/21/IntegratedTunnels/build/moddev/clientRunProgramArgs.txt"
+      ],
+      "vmArgs": [
+        "@/Users/kroeser/Documents/Development/mc/21/IntegratedTunnels/build/moddev/clientRunVmArgs.txt",
+        "-Dfml.modFolders\u003dintegratedtunnels%%/Users/kroeser/Documents/Development/mc/21/IntegratedTunnels/bin/main"
+      ],
+      "cwd": "${workspaceFolder}/run",
+      "env": {},
+      "console": "internalConsole",
+      "shortenCommandLine": "none"
+    },
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "GameTestServer",
+      "presentation": {
+        "group": "Mod Development - IntegratedTunnels",
+        "order": 1
+      },
+      "projectName": "IntegratedTunnels",
+      "mainClass": "net.neoforged.devlaunch.Main",
+      "args": [
+        "@/Users/kroeser/Documents/Development/mc/21/IntegratedTunnels/build/moddev/gameTestServerRunProgramArgs.txt"
+      ],
+      "vmArgs": [
+        "@/Users/kroeser/Documents/Development/mc/21/IntegratedTunnels/build/moddev/gameTestServerRunVmArgs.txt",
+        "-Dfml.modFolders\u003dintegratedtunnels%%/Users/kroeser/Documents/Development/mc/21/IntegratedTunnels/bin/main"
+      ],
+      "cwd": "${workspaceFolder}/run",
+      "env": {},
+      "console": "internalConsole",
+      "shortenCommandLine": "none"
+    },
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "Server",
+      "presentation": {
+        "group": "Mod Development - IntegratedTunnels",
+        "order": 2
+      },
+      "projectName": "IntegratedTunnels",
+      "mainClass": "net.neoforged.devlaunch.Main",
+      "args": [
+        "@/Users/kroeser/Documents/Development/mc/21/IntegratedTunnels/build/moddev/serverRunProgramArgs.txt"
+      ],
+      "vmArgs": [
+        "@/Users/kroeser/Documents/Development/mc/21/IntegratedTunnels/build/moddev/serverRunVmArgs.txt",
+        "-Dfml.modFolders\u003dintegratedtunnels%%/Users/kroeser/Documents/Development/mc/21/IntegratedTunnels/bin/main"
+      ],
+      "cwd": "${workspaceFolder}/run",
+      "env": {},
+      "console": "internalConsole",
+      "shortenCommandLine": "none"
+    }
+  ]
+}

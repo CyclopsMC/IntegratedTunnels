@@ -581,7 +581,7 @@ public class GameTestsItems {
 
         // Insert items in importer chest
         ChestBlockEntity chestIn = helper.getBlockEntity(POS.west(), ChestBlockEntity.class);
-        chestIn.setItem(0, new ItemStack(Items.WHITE_WOOL));
+        chestIn.setItem(0, new ItemStack(Items.WOOL.white()));
 
         // Place empty variable in importer
         placeVariableInWriter(helper, helper.getLevel(), importerPos, TunnelAspects.Write.Item.BOOLEAN_IMPORT, new ItemStack(RegistryEntries.ITEM_VARIABLE));
@@ -591,7 +591,7 @@ public class GameTestsItems {
 
         helper.runAfterDelay(TICKS_NETWORK_INIT + TICKS_TRANSFER, () -> {
             // The filter has been applied by now, so the first item has been imported into the original target
-            helper.assertContainerContains(POS.east().east(), Items.WHITE_WOOL);
+            helper.assertContainerContains(POS.east().east(), Items.WOOL.white());
 
             // Change the target offset while the filter is active, like the offset gui does
             helper.assertTrue(setTargetOffset(interfacePos, new Vec3i(0, 0, 1)), "Setting the offset failed");
