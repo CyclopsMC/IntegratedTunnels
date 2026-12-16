@@ -1,8 +1,15 @@
 # Changelog for Minecraft 26.1.2
 All notable changes to this project will be documented in this file.
 
+<a name="26.1.2-1.13.4"></a>
+## [26.1.2-1.13.4](https://github.com/CyclopsMC/IntegratedTunnels/compare/26.1.2-1.13.3...26.1.2-1.13.4) - 2026-12-16 09:57:48
+
+
+### Fixed
+* Fix crash when changing the offset of an active filtering interface (#408), Closes #407
+
 <a name="26.1.2-1.13.3"></a>
-## [26.1.2-1.13.3](https://github.com/CyclopsMC/IntegratedTunnels/compare/26.1.2-1.13.2...26.1.2-1.13.3) - 2026-11-07 16:37:25
+## [26.1.2-1.13.3](https://github.com/CyclopsMC/IntegratedTunnels/compare/26.1.2-1.13.2...26.1.2-1.13.3) - 2026-11-07 16:37:25 +0100
 
 
 ### Added
