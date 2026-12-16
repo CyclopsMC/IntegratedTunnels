@@ -2,6 +2,7 @@ package org.cyclops.integratedtunnels.gametest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -49,8 +50,10 @@ import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedD
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.getEffectiveAspectProperty;
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.placeVariableInWriter;
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.setAspectPropertyVariable;
+import static org.cyclops.integratedtunnels.gametest.GameTestHelpersIntegratedTunnels.applyOffsetEnhancement;
 import static org.cyclops.integratedtunnels.gametest.GameTestHelpersIntegratedTunnels.setCraft;
 import static org.cyclops.integratedtunnels.gametest.GameTestHelpersIntegratedTunnels.setPassiveInteraction;
+import static org.cyclops.integratedtunnels.gametest.GameTestHelpersIntegratedTunnels.setTargetOffset;
 import static org.cyclops.integratedtunnels.gametest.GameTestHelpersIntegratedTunnels.setTargetSide;
 import static org.cyclops.integratedtunnels.gametest.GameTestHelpersIntegratedTunnels.setTargetSideViaSettings;
 
@@ -544,6 +547,67 @@ public class GameTestsItems {
             // Check filtering interface state
             IPartStateWriter partStateInterface = (IPartStateWriter) PartHelpers.getPart(interfacePos).getState();
             helper.assertFalse(partStateInterface.isDeactivated(), "Filtering interface is deactivated");
+            helper.assertTrue(partStateInterface.getErrors(TunnelAspects.Write.ItemFilter.BOOLEAN_SET_FILTER).isEmpty(), "Active aspect filtering interface has errors");
+        });
+    }
+
+    /**
+     * Regression test for CyclopsMC/IntegratedTunnels#407.
+     *
+     * Changing the target offset of a filtering interface detaches it from its network,
+     * and then resets its active filter aspect.
+     * That reset used to crash the server with an NPE on the unset network.
+     */
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    public void testItemsImporterToFilteredInterfaceOffset(GameTestHelper helper) {
+        // Place cable
+        helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
+        helper.setBlock(POS.east(), RegistryEntries.BLOCK_CABLE.value());
+
+        // Place item importer
+        PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS), Direction.WEST, PartTypes.IMPORTER_ITEM, new ItemStack(PartTypes.IMPORTER_ITEM.getItem()));
+
+        // Place filtering item interface
+        PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST, PartTypes.INTERFACE_FILTERING_ITEM, new ItemStack(PartTypes.INTERFACE_FILTERING_ITEM.getItem()));
+
+        PartPos importerPos = PartPos.of(helper.getLevel(), helper.absolutePos(POS), Direction.WEST);
+        PartPos interfacePos = PartPos.of(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST);
+        applyOffsetEnhancement(helper, interfacePos, 1);
+
+        // Place the importer source, the interface target, and the interface target after offsetting by one along Z
+        helper.setBlock(POS.west(), Blocks.CHEST);
+        helper.setBlock(POS.east().east(), Blocks.CHEST);
+        helper.setBlock(POS.east().east().south(), Blocks.BARREL);
+
+        // Insert items in importer chest
+        ChestBlockEntity chestIn = helper.getBlockEntity(POS.west(), ChestBlockEntity.class);
+        chestIn.setItem(0, new ItemStack(Items.WHITE_WOOL));
+
+        // Place empty variable in importer
+        placeVariableInWriter(helper, helper.getLevel(), importerPos, TunnelAspects.Write.Item.BOOLEAN_IMPORT, new ItemStack(RegistryEntries.ITEM_VARIABLE));
+
+        // Place empty variable in filtering interface, which lets all items pass
+        placeVariableInWriter(helper, helper.getLevel(), interfacePos, TunnelAspects.Write.ItemFilter.BOOLEAN_SET_FILTER, new ItemStack(RegistryEntries.ITEM_VARIABLE));
+
+        helper.runAfterDelay(TICKS_NETWORK_INIT + TICKS_TRANSFER, () -> {
+            // The filter has been applied by now, so the first item has been imported into the original target
+            helper.assertContainerContains(POS.east().east(), Items.WHITE_WOOL);
+
+            // Change the target offset while the filter is active, like the offset gui does
+            helper.assertTrue(setTargetOffset(interfacePos, new Vec3i(0, 0, 1)), "Setting the offset failed");
+
+            // Insert another item, which must be imported into the offset target
+            chestIn.setItem(0, new ItemStack(Items.ACACIA_LEAVES));
+        });
+
+        helper.succeedWhen(() -> {
+            helper.assertContainerContains(POS.east().east().south(), Items.ACACIA_LEAVES);
+            helper.assertContainerEmpty(POS.west());
+
+            // Check filtering interface state
+            IPartStateWriter partStateInterface = (IPartStateWriter) PartHelpers.getPart(interfacePos).getState();
+            helper.assertFalse(partStateInterface.isDeactivated(), "Filtering interface is deactivated");
+            helper.assertValueEqual(partStateInterface.getActiveAspect(), TunnelAspects.Write.ItemFilter.BOOLEAN_SET_FILTER, "Active aspect filtering interface is incorrect");
             helper.assertTrue(partStateInterface.getErrors(TunnelAspects.Write.ItemFilter.BOOLEAN_SET_FILTER).isEmpty(), "Active aspect filtering interface has errors");
         });
     }

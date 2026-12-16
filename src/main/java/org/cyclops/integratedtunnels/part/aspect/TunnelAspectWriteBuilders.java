@@ -186,11 +186,14 @@ public class TunnelAspectWriteBuilders {
                 PartTypeInterfacePositionedAddonFiltering.State<?, ?, ?, ?> stateCast = (PartTypeInterfacePositionedAddonFiltering.State<?, ?, ?, ?>) state;
                 PartTypeInterfacePositionedAddonFiltering partTypeCast = (PartTypeInterfacePositionedAddonFiltering<?, ?, ?, ?>) partType;
                 stateCast.setTargetFilter(null);
-                partTypeCast.removePositionFromNetwork(
-                        stateCast.getNetwork(),
-                        target.getTarget(),
-                        stateCast
-                );
+                INetwork network = stateCast.getNetwork();
+                if (network != null) {
+                    partTypeCast.removePositionFromNetwork(
+                            network,
+                            target.getTarget(),
+                            stateCast
+                    );
+                }
                 partTypeCast.scheduleNetworkObservation(target, stateCast);
             }
         }
