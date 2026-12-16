@@ -1,8 +1,15 @@
 # Changelog for Minecraft 1.20.1
 All notable changes to this project will be documented in this file.
 
+<a name="1.20.1-1.10.2"></a>
+## [1.20.1-1.10.2](/compare/1.20.1-1.10.1...1.20.1-1.10.2) - 2026-12-16 09:52:05
+
+
+### Fixed
+* Fix crash when changing the offset of an active filtering interface (#408), Closes #407
+
 <a name="1.20.1-1.10.1"></a>
-## [1.20.1-1.10.1](/compare/1.20.1-1.10.0...1.20.1-1.10.1) - 2026-09-05 13:49:18
+## [1.20.1-1.10.1](/compare/1.20.1-1.10.0...1.20.1-1.10.1) - 2026-09-05 13:49:18 +0200
 
 
 ### Fixed
