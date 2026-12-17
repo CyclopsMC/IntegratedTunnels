@@ -7,12 +7,14 @@ import org.cyclops.cyclopscore.helper.BlockEntityHelpers;
 import org.cyclops.integrateddynamics.api.evaluate.variable.ValueDeseralizationContext;
 import org.cyclops.integrateddynamics.api.network.INetwork;
 import org.cyclops.integrateddynamics.api.network.IPartNetwork;
+import org.cyclops.integrateddynamics.api.network.IPositionedAddonNetworkElement;
 import org.cyclops.integrateddynamics.api.network.IPositionedAddonsNetwork;
 import org.cyclops.integrateddynamics.api.network.IPositionedAddonsNetworkIngredients;
 import org.cyclops.integrateddynamics.api.part.IPartState;
 import org.cyclops.integrateddynamics.api.part.IPartType;
 import org.cyclops.integrateddynamics.api.part.PartPos;
 import org.cyclops.integrateddynamics.api.part.PartTarget;
+import org.cyclops.integrateddynamics.capability.networkelementprovider.NetworkElementProviderConfig;
 import org.cyclops.integrateddynamics.core.helper.NetworkHelpers;
 
 import javax.annotation.Nullable;
@@ -71,8 +73,11 @@ public interface IPartTypeInterfacePositionedAddon<N extends IPositionedAddonsNe
      * @return If the target block has its own position in the network.
      */
     public default boolean isTargetPositionedInNetwork(N networkCapability, PartPos pos) {
-        // Blocks that join a network by themselves have a position without a side
-        return networkCapability.getPositionChannel(PartPos.of(pos.getPos(), null)) != -1;
+        return BlockEntityHelpers.getCapability(pos.getPos(), null, NetworkElementProviderConfig.CAPABILITY)
+                .map(elementProvider -> elementProvider.createNetworkElements(pos.getPos().getLevel(true), pos.getPos().getBlockPos()).stream()
+                        .anyMatch(element -> element instanceof IPositionedAddonNetworkElement positionedAddonElement
+                                && positionedAddonElement.isPositionedIn(networkCapability)))
+                .orElse(false);
     }
 
     /**
