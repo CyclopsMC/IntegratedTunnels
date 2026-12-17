@@ -14,9 +14,12 @@ import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener;
 import org.apache.commons.lang3.tuple.Pair;
 import org.cyclops.cyclopscore.helper.BlockEntityHelpers;
+import org.cyclops.integrateddynamics.Capabilities;
 import org.cyclops.integrateddynamics.api.evaluate.variable.ValueDeseralizationContext;
 import org.cyclops.integrateddynamics.api.network.INetwork;
+import org.cyclops.integrateddynamics.api.network.INetworkElementProvider;
 import org.cyclops.integrateddynamics.api.network.IPartNetwork;
+import org.cyclops.integrateddynamics.api.network.IPositionedAddonNetworkElement;
 import org.cyclops.integrateddynamics.api.network.IPositionedAddonsNetwork;
 import org.cyclops.integrateddynamics.api.network.IPositionedAddonsNetworkIngredients;
 import org.cyclops.integrateddynamics.api.network.NetworkCapability;
@@ -234,8 +237,15 @@ public interface IPartTypeInterfacePositionedAddon<N extends IPositionedAddonsNe
      * @return If the target block has its own position in the network.
      */
     public default boolean isTargetPositionedInNetwork(N networkCapability, PartPos pos) {
-        // Blocks that join a network by themselves have a position without a side
-        return networkCapability.getPositionChannel(PartPos.of(pos.getPos(), null)) != -1;
+        Level level = pos.getPos().getLevel(true);
+        if (level == null) {
+            return false;
+        }
+        BlockPos blockPos = pos.getPos().getBlockPos();
+        INetworkElementProvider elementProvider = level.getCapability(Capabilities.NetworkElementProvider.BLOCK, blockPos, null);
+        return elementProvider != null && elementProvider.createNetworkElements(level, blockPos).stream()
+                .anyMatch(element -> element instanceof IPositionedAddonNetworkElement positionedAddonElement
+                        && positionedAddonElement.isPositionedIn(networkCapability));
     }
 
     /**
