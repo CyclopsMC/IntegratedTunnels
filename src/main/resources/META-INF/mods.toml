@@ -22,7 +22,7 @@ Transfer other stuff over Integrated Dynamics networks.
 [[dependencies.integratedtunnels]]
     modId="integrateddynamics"
     mandatory=true
-    versionRange="[1.22.0,)"
+    versionRange="[1.31.5,)"
     ordering="AFTER"
     side="BOTH"
 [[dependencies.integratedtunnels]]
