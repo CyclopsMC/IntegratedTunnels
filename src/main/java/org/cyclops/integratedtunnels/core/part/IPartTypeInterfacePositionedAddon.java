@@ -59,14 +59,37 @@ public interface IPartTypeInterfacePositionedAddon<N extends IPositionedAddonsNe
         }
     }
 
+    /**
+     * Check if the block at the given target position has joined the given network by itself,
+     * such as a battery that is connected to the network with a cable.
+     *
+     * Such blocks add their own position to the network,
+     * so exposing them through an interface of the same network would count their contents twice.
+     *
+     * @param networkCapability The network capability.
+     * @param pos The target position.
+     * @return If the target block has its own position in the network.
+     */
+    public default boolean isTargetPositionedInNetwork(N networkCapability, PartPos pos) {
+        // Blocks that join a network by themselves have a position without a side
+        return networkCapability.getPositionChannel(PartPos.of(pos.getPos(), null)) != -1;
+    }
+
+    /**
+     * Check if this interface should add the given target position to the given network.
+     * @param networkCapability The network capability.
+     * @param pos The target position.
+     * @return If the target has a valid capability, and is not part of the network by itself.
+     */
+    public default boolean shouldAddTargetToNetwork(N networkCapability, PartPos pos) {
+        return !isTargetPositionedInNetwork(networkCapability, pos) && getTargetCapabilityInstance(pos)
+                .map(this::isTargetCapabilityValid)
+                .orElse(false);
+    }
+
     public default Pair<N, Boolean> addPositionToNetwork(INetwork network, PartPos pos, int priority, int channelInterface, S state) {
         return network.getCapability(getNetworkCapability())
-                .map(networkCapability -> {
-                    boolean validTargetCapability = getTargetCapabilityInstance(pos)
-                            .map(this::isTargetCapabilityValid)
-                            .orElse(false);
-                    return Pair.of(networkCapability, validTargetCapability);
-                })
+                .map(networkCapability -> Pair.of(networkCapability, shouldAddTargetToNetwork(networkCapability, pos)))
                 .orElse(null);
     }
 
@@ -107,6 +130,11 @@ public interface IPartTypeInterfacePositionedAddon<N extends IPositionedAddonsNe
         N networkCapability = ret.getLeft();
         boolean validTargetCapability = ret.getRight();
         if (networkCapability != null) {
+            // The target may have joined the network by itself since this interface added it
+            if (!validTargetCapability && state.isValidTargetCapability()
+                    && networkCapability == state.getPositionedAddonsNetwork() && posTarget.equals(state.getPos())) {
+                onRemovingPositionFromNetwork(networkCapability, network, posTarget, state);
+            }
             state.setPositionedAddonsNetwork(networkCapability);
             state.setNetworks(network, NetworkHelpers.getPartNetworkChecked(network), ValueDeseralizationContext.of(posTarget.getPos().getLevel(true)));
             state.setPos(posTarget);
@@ -147,31 +175,27 @@ public interface IPartTypeInterfacePositionedAddon<N extends IPositionedAddonsNe
      */
     @Deprecated // TODO: remove in next major
     public default void updateTargetInNetwork(INetwork network, PartPos pos, int priority, int channelInterface, S state) {
-        if (network.getCapability(getNetworkCapability()).isPresent()) {
-            boolean validTargetCapability = getTargetCapabilityInstance(pos)
-                    .map(this::isTargetCapabilityValid)
-                    .orElse(false);
+        network.getCapability(getNetworkCapability()).ifPresent(networkCapability -> {
+            boolean validTargetCapability = shouldAddTargetToNetwork(networkCapability, pos);
             boolean wasValidTargetCapability = state.isValidTargetCapability();
             // Only trigger a change if the capability presence has changed.
             if (validTargetCapability != wasValidTargetCapability) {
                 removeTargetFromNetwork(network, state);
                 addTargetToNetwork(network, pos, priority, channelInterface, state);
             }
-        }
+        });
     }
 
     public default void updateTargetInNetwork(INetwork network, PartTarget target, int priority, int channelInterface, S state) {
-        if (network.getCapability(getNetworkCapability()).isPresent()) {
-            boolean validTargetCapability = getTargetCapabilityInstance(getEffectiveTargetPos(target, state))
-                    .map(this::isTargetCapabilityValid)
-                    .orElse(false);
+        network.getCapability(getNetworkCapability()).ifPresent(networkCapability -> {
+            boolean validTargetCapability = shouldAddTargetToNetwork(networkCapability, getEffectiveTargetPos(target, state));
             boolean wasValidTargetCapability = state.isValidTargetCapability();
             // Only trigger a change if the capability presence has changed.
             if (validTargetCapability != wasValidTargetCapability) {
                 removeTargetFromNetwork(network, state);
                 addTargetToNetwork(network, target, priority, channelInterface, state);
             }
-        }
+        });
     }
 
     public static interface IState<N extends IPositionedAddonsNetwork, T, P extends IPartTypeInterfacePositionedAddon<N, T, P, S>, S extends IPartTypeInterfacePositionedAddon.IState<N, T, P, S>> extends IPartState<P> {
