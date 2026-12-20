@@ -1,8 +1,15 @@
 # Changelog for Minecraft 1.20.1
 All notable changes to this project will be documented in this file.
 
+<a name="1.20.1-1.10.3"></a>
+## [1.20.1-1.10.3](/compare/1.20.1-1.10.2...1.20.1-1.10.3) - 2026-12-20 17:17:32
+
+
+### Fixed
+* Don't let interfaces add blocks that are already in their network (#411)
+
 <a name="1.20.1-1.10.2"></a>
-## [1.20.1-1.10.2](/compare/1.20.1-1.10.1...1.20.1-1.10.2) - 2026-12-16 09:52:05
+## [1.20.1-1.10.2](/compare/1.20.1-1.10.1...1.20.1-1.10.2) - 2026-12-16 09:52:05 +0100
 
 
 ### Fixed
