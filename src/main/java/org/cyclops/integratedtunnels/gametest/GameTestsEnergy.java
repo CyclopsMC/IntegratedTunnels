@@ -1,10 +1,18 @@
 package org.cyclops.integratedtunnels.gametest;
 
+import com.google.common.collect.Sets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import org.cyclops.cyclopscore.gametest.GameTest;
 import org.cyclops.integrateddynamics.RegistryEntries;
 import org.cyclops.integrateddynamics.api.part.PartPos;
@@ -14,10 +22,13 @@ import org.cyclops.integrateddynamics.core.block.IgnoredBlockStatus;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypeBoolean;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypeLong;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypes;
+import org.cyclops.integrateddynamics.core.helper.NetworkHelpers;
 import org.cyclops.integrateddynamics.core.helper.PartHelpers;
 import org.cyclops.integratedtunnels.Reference;
 import org.cyclops.integratedtunnels.part.PartTypes;
 import org.cyclops.integratedtunnels.part.aspect.TunnelAspects;
+
+import java.util.Set;
 
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.createVariableForValue;
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.placeVariableInWriter;
@@ -302,6 +313,112 @@ public class GameTestsEnergy {
             helper.assertValueEqual(partStateInterface.getActiveAspect(), TunnelAspects.Write.EnergyFilter.BOOLEAN_SET_FILTER, Component.literal("Active aspect filtering interface is incorrect"));
             helper.assertTrue(partStateInterface.getErrors(TunnelAspects.Write.EnergyFilter.BOOLEAN_SET_FILTER).isEmpty(), Component.literal("Active aspect filtering interface has errors"));
         });
+    }
+
+    // A battery that is connected to a network adds its own position to it,
+    // so an interface of that same network must not add the battery a second time.
+    private static final BlockPos BATTERY = POS.east();
+    private static final BlockPos INTERFACE = BATTERY.south();
+
+    private static void placeCablesAroundBattery(GameTestHelper helper) {
+        helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
+        helper.setBlock(POS.south(), RegistryEntries.BLOCK_CABLE.value());
+        helper.setBlock(INTERFACE, RegistryEntries.BLOCK_CABLE.value());
+    }
+
+    private static Set<PartPos> energyPositions(GameTestHelper helper, BlockPos cablePos) {
+        return NetworkHelpers.getNetwork(helper.getLevel(), helper.absolutePos(cablePos), null)
+                .map(network -> (Set<PartPos>) Sets.newHashSet(NetworkHelpers.getEnergyNetworkChecked(network).getPositions()))
+                .orElse(Set.of());
+    }
+
+    private static PartPos batteryPos(GameTestHelper helper) {
+        return PartPos.of(helper.getLevel(), helper.absolutePos(BATTERY), null);
+    }
+
+    private static PartPos interfaceTargetPos(GameTestHelper helper) {
+        return PartPos.of(helper.getLevel(), helper.absolutePos(BATTERY), Direction.SOUTH);
+    }
+
+    private static void assertOnlyBatteryPositioned(GameTestHelper helper, BlockPos cablePos) {
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(energyPositions(helper, cablePos).contains(batteryPos(helper)), "Battery is not in the network"))
+                .thenIdle(20)
+                .thenExecute(() -> helper.assertValueEqual(energyPositions(helper, cablePos), Set.of(batteryPos(helper)), "Energy network positions are incorrect"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    public void testEnergyInterfaceSkipsBatteryInSameNetwork(GameTestHelper helper) {
+        placeCablesAroundBattery(helper);
+        helper.setBlock(BATTERY, RegistryEntries.BLOCK_ENERGY_BATTERY.get());
+        PartHelpers.addPart(helper.getLevel(), helper.absolutePos(INTERFACE), Direction.NORTH, PartTypes.INTERFACE_ENERGY, new ItemStack(PartTypes.INTERFACE_ENERGY.getItem()));
+        assertOnlyBatteryPositioned(helper, POS);
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    public void testEnergyFilteringInterfaceSkipsBatteryInSameNetwork(GameTestHelper helper) {
+        placeCablesAroundBattery(helper);
+        helper.setBlock(BATTERY, RegistryEntries.BLOCK_ENERGY_BATTERY.get());
+        PartHelpers.addPart(helper.getLevel(), helper.absolutePos(INTERFACE), Direction.NORTH, PartTypes.INTERFACE_FILTERING_ENERGY, new ItemStack(PartTypes.INTERFACE_FILTERING_ENERGY.getItem()));
+        // A filtering interface only adds its target once it has a filter
+        placeVariableInWriter(helper, helper.getLevel(), PartPos.of(helper.getLevel(), helper.absolutePos(INTERFACE), Direction.NORTH), TunnelAspects.Write.EnergyFilter.BOOLEAN_SET_FILTER, new ItemStack(RegistryEntries.ITEM_VARIABLE));
+        assertOnlyBatteryPositioned(helper, POS);
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    public void testEnergyInterfaceSkipsBatteryPlacedLater(GameTestHelper helper) {
+        placeCablesAroundBattery(helper);
+        PartHelpers.addPart(helper.getLevel(), helper.absolutePos(INTERFACE), Direction.NORTH, PartTypes.INTERFACE_ENERGY, new ItemStack(PartTypes.INTERFACE_ENERGY.getItem()));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(NetworkHelpers.getNetwork(helper.getLevel(), helper.absolutePos(POS), null).isPresent(), "No network"))
+                .thenExecute(() -> helper.setBlock(BATTERY, RegistryEntries.BLOCK_ENERGY_BATTERY.get()))
+                .thenWaitUntil(() -> helper.assertTrue(energyPositions(helper, POS).contains(batteryPos(helper)), "Battery is not in the network"))
+                .thenIdle(20)
+                .thenExecute(() -> helper.assertValueEqual(energyPositions(helper, POS), Set.of(batteryPos(helper)), "Energy network positions are incorrect"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    public void testEnergyInterfaceOnBatteryAfterNetworkSplitAndMerge(GameTestHelper helper) {
+        placeCablesAroundBattery(helper);
+        PartHelpers.addPart(helper.getLevel(), helper.absolutePos(INTERFACE), Direction.NORTH, PartTypes.INTERFACE_ENERGY, new ItemStack(PartTypes.INTERFACE_ENERGY.getItem()));
+        // Placed after the interface, so that the interface's cable does not connect to the battery
+        helper.setBlock(BATTERY, RegistryEntries.BLOCK_ENERGY_BATTERY.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(energyPositions(helper, POS), Set.of(batteryPos(helper)), "Energy network positions are incorrect"))
+                .thenExecute(() -> helper.setBlock(POS.south(), Blocks.AIR))
+                .thenWaitUntil(() -> {
+                    // Once split, the interface is the only way for its network to reach the battery
+                    helper.assertValueEqual(energyPositions(helper, POS), Set.of(batteryPos(helper)), "Battery network positions are incorrect");
+                    helper.assertValueEqual(energyPositions(helper, INTERFACE), Set.of(interfaceTargetPos(helper)), "Interface network positions are incorrect");
+                })
+                .thenExecute(() -> helper.setBlock(POS.south(), RegistryEntries.BLOCK_CABLE.value()))
+                .thenWaitUntil(() -> helper.assertValueEqual(energyPositions(helper, INTERFACE), Set.of(batteryPos(helper)), "Merged network positions are incorrect"))
+                .thenIdle(20)
+                .thenExecute(() -> helper.assertValueEqual(energyPositions(helper, INTERFACE), Set.of(batteryPos(helper)), "Merged network positions are incorrect"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    public void testEnergyInterfacePlacedOnCableFaceOfBattery(GameTestHelper helper) {
+        helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
+        helper.setBlock(BATTERY, RegistryEntries.BLOCK_ENERGY_BATTERY.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(energyPositions(helper, POS).contains(batteryPos(helper)), "Battery is not in the network"))
+                .thenExecute(() -> {
+                    // Clicking the cable keeps it connected to the battery, unlike clicking the battery itself
+                    ItemStack itemStack = new ItemStack(PartTypes.INTERFACE_ENERGY.getItem());
+                    FakePlayer player = FakePlayerFactory.getMinecraft(helper.getLevel());
+                    player.setItemInHand(InteractionHand.MAIN_HAND, itemStack);
+                    BlockPos cablePos = helper.absolutePos(POS);
+                    Vec3 hit = Vec3.atCenterOf(cablePos).relative(Direction.EAST, 0.5);
+                    itemStack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.EAST, cablePos, false)));
+                    helper.assertTrue(PartHelpers.getPart(PartPos.of(helper.getLevel(), cablePos, Direction.EAST)) != null, "Interface was not placed");
+                })
+                .thenIdle(20)
+                .thenExecute(() -> helper.assertValueEqual(energyPositions(helper, POS).size(), 1, "Energy network positions are incorrect"))
+                .thenSucceed();
     }
 
 }
