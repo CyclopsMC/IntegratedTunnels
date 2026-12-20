@@ -1,8 +1,15 @@
 # Changelog for Minecraft 1.21.1
 All notable changes to this project will be documented in this file.
 
+<a name="1.21.1-1.13.3"></a>
+## [1.21.1-1.13.3](https://github.com/CyclopsMC/IntegratedTunnels/compare/1.21.1-1.13.2...1.21.1-1.13.3) - 2026-12-20 17:20:41
+
+
+### Fixed
+* Don't let interfaces add blocks that are already in their network (#411)
+
 <a name="1.21.1-1.13.2"></a>
-## [1.21.1-1.13.2](https://github.com/CyclopsMC/IntegratedTunnels/compare/1.21.1-1.13.1...1.21.1-1.13.2) - 2026-12-16 09:55:03
+## [1.21.1-1.13.2](https://github.com/CyclopsMC/IntegratedTunnels/compare/1.21.1-1.13.1...1.21.1-1.13.2) - 2026-12-16 09:55:03 +0100
 
 
 ### Fixed
