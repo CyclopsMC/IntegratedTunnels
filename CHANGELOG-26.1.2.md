@@ -1,8 +1,15 @@
 # Changelog for Minecraft 26.1.2
 All notable changes to this project will be documented in this file.
 
+<a name="26.1.2-1.13.5"></a>
+## [26.1.2-1.13.5](https://github.com/CyclopsMC/IntegratedTunnels/compare/26.1.2-1.13.4...26.1.2-1.13.5) - 2026-12-21 12:44:02
+
+
+### Fixed
+* Don't let interfaces add blocks that are already in their network (#411)
+
 <a name="26.1.2-1.13.4"></a>
-## [26.1.2-1.13.4](https://github.com/CyclopsMC/IntegratedTunnels/compare/26.1.2-1.13.3...26.1.2-1.13.4) - 2026-12-16 09:57:48
+## [26.1.2-1.13.4](https://github.com/CyclopsMC/IntegratedTunnels/compare/26.1.2-1.13.3...26.1.2-1.13.4) - 2026-12-16 09:57:48 +0100
 
 
 ### Fixed
