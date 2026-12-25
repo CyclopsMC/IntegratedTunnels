@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.cyclops.cyclopscore.command.argument.ArgumentTypeEnum;
-import org.cyclops.cyclopscore.helper.MinecraftHelpers;
+import org.cyclops.cyclopscore.helper.IModHelpers;
 import org.cyclops.integrateddynamics.RegistryEntries;
 import org.cyclops.integrateddynamics.api.part.IPartType;
 import org.cyclops.integrateddynamics.api.part.PartPos;
@@ -693,7 +693,7 @@ public class CommandGenerateTunnels implements Command<CommandSourceStack> {
                 if (level.getBlockEntity(cell) instanceof BlockEntityEnergyBattery battery) {
                     energy += battery.getEnergyStored();
                     battery.setEnergyStored(0);
-                    if (first == null || MinecraftHelpers.compareBlockPos(cell, first) < 0) {
+                    if (first == null || IModHelpers.get().getMinecraftHelpers().compareBlockPos(cell, first) < 0) {
                         first = cell;
                     }
                 }

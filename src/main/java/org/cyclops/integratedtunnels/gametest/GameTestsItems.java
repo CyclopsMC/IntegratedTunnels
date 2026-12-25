@@ -252,18 +252,18 @@ public class GameTestsItems {
         helper.setBlock(POS.east().east(), Blocks.CHEST);
 
         // Insert items in interface chest
-        ChestBlockEntity chestIn = helper.getBlockEntity(POS.west());
+        ChestBlockEntity chestIn = helper.getBlockEntity(POS.west(), ChestBlockEntity.class);
         chestIn.setItem(0, new ItemStack(Items.WHITE_WOOL));
 
         // Fill the target chest, so that the exporter can not move anything, and starts sleeping
-        ChestBlockEntity chestOut = helper.getBlockEntity(POS.east().east());
+        ChestBlockEntity chestOut = helper.getBlockEntity(POS.east().east(), ChestBlockEntity.class);
         for (int slot = 0; slot < chestOut.getContainerSize(); slot++) {
             chestOut.setItem(slot, new ItemStack(Items.STONE, 64));
         }
 
         // Place empty variable in exporter
         ItemStack variableAspect = new ItemStack(RegistryEntries.ITEM_VARIABLE);
-        placeVariableInWriter(helper.getLevel(), PartPos.of(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST), TunnelAspects.Write.Item.BOOLEAN_EXPORT, variableAspect);
+        placeVariableInWriter(helper, helper.getLevel(), PartPos.of(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST), TunnelAspects.Write.Item.BOOLEAN_EXPORT, variableAspect);
 
         int sleepTicks = GeneralConfig.inventoryUnchangedTickCount + GeneralConfig.inventoryUnchangedTickTimeout;
         helper.runAfterDelay(sleepTicks, chestOut::clearContent);

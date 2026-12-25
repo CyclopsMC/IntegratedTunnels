@@ -151,6 +151,12 @@ public class IntegratedTunnels extends ModBaseNeoForge<IntegratedTunnels> {
 
     @Override
     public Class<?>[] getGameTestClasses() {
+        // Benchmarks run without the other tests, as the structures of finished tests stay in the world and keep ticking
+        if (GameTestsPerformance.isBenchmarkingEnabled()) {
+            return new Class<?>[]{
+                    GameTestsPerformance.class,
+            };
+        }
         return new Class<?>[] {
                 GameTestsAdvancements.class,
                 GameTestsEnergy.class,

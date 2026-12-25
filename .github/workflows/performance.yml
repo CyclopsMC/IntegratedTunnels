@@ -139,7 +139,7 @@ jobs:
               mkdir -p "results/$side"
               (
                 cd "$side" &&
-                rm -rf runs/gameTestServer/world runs/gameTestServer/logs/benchmark_results.txt &&
+                rm -rf run/gametestserver run/logs/benchmark_results.txt &&
                 ./gradlew runGameTestServer --rerun &&
                 bash ../head/.github/parse_benchmark_results.sh > /dev/null &&
                 cp benchmark_results.json "../results/$side/benchmark_results_$run.json"
@@ -186,7 +186,7 @@ jobs:
           git fetch --depth=1 origin "$BASE_REF"
           base_sha=$(git rev-parse FETCH_HEAD)
           # Base and head do not measure the same thing when the benchmarks themselves change
-          changed=$(git diff --name-only "$base_sha" HEAD | grep -E 'GameTestsPerformance|CommandGenerateTunnels|integratedtunnels_performance' || true)
+          changed=$(git diff --name-only "$base_sha" HEAD | grep -E 'GameTestsPerformance|CommandGenerateTunnels|test_environment/performance_|structure/empty10\.nbt' || true)
           python3 .github/benchmark_results.py compare \
             --suite server 'results/base/benchmark_results_*.json' 'results/head/benchmark_results_*.json' \
             --head-sha "$HEAD_SHA" --base-sha "$base_sha" \
