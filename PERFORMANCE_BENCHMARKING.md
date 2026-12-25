@@ -222,8 +222,8 @@ On every pull request, the `Benchmark Comparison` job of `.github/workflows/perf
 checks out both the merge commit of the pull request and its first parent, the base branch commit it was merged onto,
 and runs the benchmarks of both on the same runner.
 Results of different runners can not be compared, as their speed differs too much.
-The benchmarks of base and head run alternately, twice each (`BENCHMARK_RUNS`),
-and the comparison uses the median of both runs.
+The benchmarks of base and head run alternately, three times each (`BENCHMARK_RUNS`),
+and the comparison uses the median of their runs.
 Their results are never stored.
 
 The `Performance Comparison` job then renders a comparison with `.github/benchmark_results.py compare`,
