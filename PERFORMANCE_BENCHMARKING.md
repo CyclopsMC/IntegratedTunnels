@@ -67,7 +67,7 @@ ingredients out of the network into the cell, plus an importer that pulls them b
 | --- | --- |
 | `items_transfer` | Items are continuously exported and imported again |
 | `fluids_transfer` | Fluids are continuously exported and imported again |
-| `energy_transfer` | Energy is continuously exported and imported again |
+| `energy_transfer` | Energy is continuously exported and imported again. All energy starts in the battery that networks insert into first, as energy would otherwise move into it out of a number of batteries that depends on the coordinates of the grid |
 | `items_transfer_predicate` | As `items_transfer`, but driven by predicate aspects, which additionally measures the cost of evaluating a predicate per candidate ingredient. The predicate matches on the raw item, because itemstack equality also compares stack sizes |
 | `items_filtering_interfaces` | As `items_transfer`, but with filtering item interfaces as network storage |
 
@@ -81,8 +81,8 @@ ingredients out of the network into the cell, plus an importer that pulls them b
 
 | Preset | Description |
 | --- | --- |
-| `interfaces_item_append` | Starts from a cable-only grid, and adds one item interface with a filled chest per tick after warming up, measuring the cost of registering positions in the ingredient networks |
-| `interfaces_item_remove` | Starts from a fully populated grid, and removes one item interface with its chest per tick after warming up, measuring the cost of unregistering positions and splitting networks |
+| `interfaces_item_append` | Each round starts from a cable-only grid, and adds one item interface with a filled chest per tick, measuring the cost of registering positions in the ingredient networks |
+| `interfaces_item_remove` | Each round starts from a fully populated grid, and removes one item interface with its chest per tick, measuring the cost of unregistering positions and splitting networks |
 
 ### World-interacting parts
 
@@ -96,18 +96,40 @@ ingredients out of the network into the cell, plus an importer that pulls them b
 
 ## Performance Metrics
 
-The benchmarking system measures two key metrics:
+The benchmarks measure the following metrics per server tick, with `TickBenchmark` of CyclopsCore:
 
-- **Average Network Tick Time (ms)**: The average time the Integrated Dynamics network subsystem takes
-  to process one game tick. This is the sum of the time spent in the network's parts
+- **NETWORK LOAD** (`avgPostTickTime`, ms): The time of the post-tick event at the end of each server tick,
+  in which Integrated Dynamics ticks all networks. This is the sum of the time spent in the network's parts
   (which for these benchmarks are mostly Integrated Tunnels parts)
   and the time spent in the ingredient observers of the item, fluid and energy channels.
-- **Average Server Tick Time (ms)**: The average time the entire Minecraft server takes per game tick.
-  This measures the overall server performance impact, including both the network and all other server operations.
+- **SERVER LOAD** (`avgServerTickTime`, ms): The time of the entire server tick, including the network ticking,
+  and the cells that the churn benchmarks add or remove.
+- **SERVER ALLOCATION** (`avgServerAllocation`, bytes): The memory that the server thread allocates during a server tick.
+  This does not depend on the speed of the machine, so it is the most stable metric across runs.
 - **Network Size**: The edge length of the generated grid
 
 These metrics are tracked separately in the benchmark results to distinguish between network-specific
 performance and overall server performance impact.
+
+## Methodology
+
+The benchmarks are designed so that two runs of the same commit report nearly the same values:
+
+- **Rounds**: Each benchmark is measured in 5 rounds. The reported value is the median of the rounds,
+  and the results also contain the fastest and slowest round (`min...` and `max...`), which the pull request comparison uses.
+- **Warmup**: Benchmarks tick 200 times before measuring, so that the network settles and the JIT has compiled the code.
+  Churn benchmarks generate their grid anew in each round, and perform an unmeasured round first.
+- **Duration**: Benchmarks measure 40 ticks per round, and churn benchmarks one tick per added or removed cell.
+  Some presets consume ingredients, such as the arrows of the bow presets,
+  so the rounds together last as long as the single measurement of 200 ticks that they replaced.
+- **Isolation**: The structures of finished game tests stay in the world, and their networks keep ticking.
+  Therefore, all performance tests use the `integratedtunnels_performance` template namespace,
+  and benchmark runs only enable that namespace (see `build.gradle`).
+  Each benchmark removes everything it created, including spilled items, which would otherwise tick in later rounds.
+- **No coverage**: The JaCoCo agent is not attached to benchmark runs, as its instrumentation slows down the measured code.
+
+Even so, separate runs of the same commit can differ more than the rounds within a run, for example when the JIT compiles some code differently.
+Results of different machines differ even more, so only compare results that were measured on the same machine in the same job.
 
 ## Game Test Execution
 
@@ -131,24 +153,28 @@ generating or measuring anything, so that regular `./gradlew runGameTestServer` 
 
 Results are written in the following format:
 ```
-preset=interfaces_item_idle size=9 avgNetworkTickTime=6.25 avgServerTickTime=3.50
-preset=items_transfer size=9 avgNetworkTickTime=7.50 avgServerTickTime=4.20
+preset=interfaces_item_idle size=9 avgPostTickTime=3.250000 minPostTickTime=3.180000 maxPostTickTime=3.410000 avgServerTickTime=3.500000 minServerTickTime=3.420000 maxServerTickTime=3.690000 avgServerAllocation=501195 minServerAllocation=501194 maxServerAllocation=501227
 ```
 
-Results are then converted to JSON format for the benchmark action.
-Each preset generates two metrics - one for network tick time and one for server tick time:
+Results are then converted to JSON format for the benchmark action by `.github/benchmark_results.py parse`.
+Each preset generates three metrics, for the network tick time, the server tick time and the allocation:
 ```json
 [
   {
     "name": "NETWORK LOAD: interfaces_item_idle_size_9",
     "unit": "tick time (ms)",
-    "value": 6.25
+    "value": 3.25,
+    "min": 3.18,
+    "max": 3.41
   },
   {
     "name": "SERVER LOAD: interfaces_item_idle_size_9",
     "unit": "tick time (ms)",
-    "value": 3.50
-  }
+    "value": 3.5,
+    "min": 3.42,
+    "max": 3.69
+  },
+  ...
 ]
 ```
 
@@ -190,11 +216,49 @@ To manually test tunnel performance in a Minecraft world:
 Note that the generation is `O(size^3)`, and that every cell adds a container that is observed every tick,
 so sizes much larger than 9 will quickly become very heavy.
 
+## Pull Request Comparison
+
+On every pull request, the `Benchmark Comparison` job of `.github/workflows/performance.yml`
+checks out both the merge commit of the pull request and its first parent, the base branch commit it was merged onto,
+and runs the benchmarks of both on the same runner.
+Results of different runners can not be compared, as their speed differs too much.
+The benchmarks of base and head run alternately, three times each (`BENCHMARK_RUNS`),
+and the comparison uses the median of their runs.
+Their results are never stored.
+
+The `Performance Comparison` job then renders a comparison with `.github/benchmark_results.py compare`,
+which is shown in the summary of the workflow run.
+The `Performance Comment` workflow (`.github/workflows/performance-comment.yml`) posts it as a comment on the pull request,
+and updates that comment on later pushes.
+It is a separate workflow, as workflows of pull requests from forks can not comment.
+GitHub only runs `workflow_run` workflows from the default branch,
+so comments are only posted once that workflow exists on the default branch.
+
+A difference is only listed as slower or faster when it exceeds both a factor and an absolute difference of its metric (see `THRESHOLDS` in `.github/benchmark_results.py`),
+and when no round of any run of base overlaps with a round of any run of head.
+All other differences are noise, which is shown in the full table.
+The comparison warns when a pull request changes the benchmarks themselves, as base and head then measure different things.
+It then lists differences as higher or lower instead of slower or faster, since they do not show whether performance changed.
+The ticks are timed by `TickBenchmark` of CyclopsCore, so a change to it arrives with a new CyclopsCore version, which the comparison does not warn about.
+
+### Calibrating the thresholds
+
+The thresholds must exceed the differences between two runs of the same commit on the same runner.
+These can be measured by running the `Performance` workflow manually (`workflow_dispatch`) without a `base` input,
+which compares a commit against itself.
+Run this several times (manual runs do not cancel each other), and set each threshold above the largest differences of its metric.
+The thresholds are those of Integrated Dynamics, except for:
+
+- the absolute difference of `SERVER LOAD`, which is 0.5 ms, as the server load of the idle benchmarks varied up to 0.37 ms between runs of the same commit on the same runner.
+- the tick times of `energy_transfer`, which still vary up to 2x between runs, even though each run does the same work.
+
+The `base` input can also be set to another commit, branch or tag, to compare against it without a pull request.
+
 ## Integration with CI/CD
 
 The performance workflow runs on:
-- Every push to any `master*` or `feature*` branch
-- Every pull request
+- Every push to any `master*` or `feature*` branch, of which the results are stored
+- Every pull request, which is compared against its base branch (see above)
 
 Performance degradation is tracked across commits and branches, helping to identify performance regressions
 early in the development cycle.
