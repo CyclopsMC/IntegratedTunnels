@@ -409,7 +409,7 @@ public class CommandGenerateTunnels implements Command<CommandSourceStack> {
          * Enable the given aspect on the given part by inserting a copy of the given variable.
          */
         private static void activate(ServerLevel level, PartPos partPos, IAspectWrite<?, ?> aspect, ItemStack variable) {
-            GameTestHelpersIntegratedDynamics.placeVariableInWriter(null, level, partPos, aspect, variable.copy());
+            GameTestHelpersIntegratedDynamics.placeVariableInWriter(null, level, partPos, aspect, variable.copy(), null);
         }
 
         /**
