@@ -21,7 +21,7 @@ import java.util.function.Predicate;
  */
 public class ExtendedFakePlayer extends FakePlayer {
 
-    private static GameProfile PROFILE = new GameProfile(UUID.fromString("41C82C87-7AfB-4024-BB57-13D2C99CAE77"), "[IntegratedTunnels]");
+    private static GameProfile PROFILE = new GameProfile(UUID.fromString("41C82C87-7AfB-4024-BB57-13D2C99CAE77"), "IntegratedTunnels");
 
     private long lastUpdateTick = 0;
     private long lastSwingUpdateTick = 0;
