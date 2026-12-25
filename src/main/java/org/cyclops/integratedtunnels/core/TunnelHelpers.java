@@ -1,5 +1,6 @@
 package org.cyclops.integratedtunnels.core;
 
+import com.google.common.base.Ticker;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import net.minecraft.core.BlockPos;
@@ -11,6 +12,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.transfer.transaction.RootCommitJournal;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
@@ -44,9 +46,22 @@ import java.util.concurrent.TimeUnit;
  */
 public class TunnelHelpers {
 
+    private static long serverTicks = 0;
+    // Driven by server ticks instead of wall-clock time, so that connections sleep for the configured number of ticks at any tick rate
+    private static final Ticker SERVER_TICKER = new Ticker() {
+        @Override
+        public long read() {
+            return TimeUnit.MILLISECONDS.toNanos(serverTicks * (1000 / IModHelpers.get().getMinecraftHelpers().getSecondInTicks()));
+        }
+    };
     private static final Cache<ITunnelConnection, Integer> CACHE_INV_CHECKS = CacheBuilder.newBuilder()
+            .ticker(SERVER_TICKER)
             .expireAfterWrite((GeneralConfig.inventoryUnchangedTickCount + GeneralConfig.inventoryUnchangedTickTimeout) * (1000 / IModHelpers.get().getMinecraftHelpers().getSecondInTicks()),
                     TimeUnit.MILLISECONDS).build();
+
+    public static void onServerTick(ServerTickEvent.Post event) {
+        serverTicks++;
+    }
 
     /**
      * Move instances from source to destination.

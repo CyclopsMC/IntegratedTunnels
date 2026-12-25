@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.cyclops.cyclopscore.command.argument.ArgumentTypeEnum;
+import org.cyclops.cyclopscore.helper.IModHelpers;
 import org.cyclops.integrateddynamics.RegistryEntries;
 import org.cyclops.integrateddynamics.api.part.IPartType;
 import org.cyclops.integrateddynamics.api.part.PartPos;
@@ -408,7 +409,7 @@ public class CommandGenerateTunnels implements Command<CommandSourceStack> {
          * Enable the given aspect on the given part by inserting a copy of the given variable.
          */
         private static void activate(ServerLevel level, PartPos partPos, IAspectWrite<?, ?> aspect, ItemStack variable) {
-            GameTestHelpersIntegratedDynamics.placeVariableInWriter(null, level, partPos, aspect, variable.copy());
+            GameTestHelpersIntegratedDynamics.placeVariableInWriter(null, level, partPos, aspect, variable.copy(), null);
         }
 
         /**
@@ -641,11 +642,13 @@ public class CommandGenerateTunnels implements Command<CommandSourceStack> {
             generateEmptyGrid(level, startPos, size);
 
             List<BlockPos> cells = getCells(startPos, size);
+            List<BlockPos> storageCells = Lists.newArrayList();
             for (int i = 0; i < cells.size(); i++) {
                 BlockPos cell = cells.get(i);
                 if (i % 2 == 0) {
                     // Storage cell
                     placeStorageContainer(level, cell, kind, DEFAULT_VARIETY, i * DEFAULT_VARIETY);
+                    storageCells.add(cell);
                     PartPos interfacePos = addPartBelow(level, cell, kind.getInterfacePartType(filtering));
                     if (filtering) {
                         activate(level, interfacePos, kind.getBooleanFilterAspect());
@@ -670,8 +673,34 @@ public class CommandGenerateTunnels implements Command<CommandSourceStack> {
                     }
                 }
             }
+            if (kind == IngredientKind.ENERGY) {
+                concentrateEnergy(level, storageCells);
+            }
 
             updateCells(level, cells);
+        }
+
+        /**
+         * Move all energy of the given batteries into the battery that comes first in the position order of networks.
+         * Networks insert energy into the first battery in that order, but extract it in hash order,
+         * so energy would otherwise move into that battery out of a number of batteries that depends on the coordinates of the grid,
+         * which makes later transfers slower.
+         */
+        private static void concentrateEnergy(ServerLevel level, List<BlockPos> cells) {
+            BlockPos first = null;
+            long energy = 0;
+            for (BlockPos cell : cells) {
+                if (level.getBlockEntity(cell) instanceof BlockEntityEnergyBattery battery) {
+                    energy += battery.getEnergyStored();
+                    battery.setEnergyStored(0);
+                    if (first == null || IModHelpers.get().getMinecraftHelpers().compareBlockPos(cell, first) < 0) {
+                        first = cell;
+                    }
+                }
+            }
+            if (first != null && level.getBlockEntity(first) instanceof BlockEntityEnergyBattery battery) {
+                battery.setEnergyStored((int) Math.min(energy, battery.getMaxEnergyStored()));
+            }
         }
 
         /**
