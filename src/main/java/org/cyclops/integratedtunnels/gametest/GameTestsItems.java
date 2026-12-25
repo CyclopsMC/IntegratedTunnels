@@ -165,6 +165,47 @@ public class GameTestsItems {
     }
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    public void testItemsInterfaceToExporterBooleanAfterSleeping(GameTestHelper helper) {
+        // Place cable
+        helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
+        helper.setBlock(POS.east(), RegistryEntries.BLOCK_CABLE.value());
+
+        // Place item interface
+        PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS), Direction.WEST, PartTypes.INTERFACE_ITEM, new ItemStack(PartTypes.INTERFACE_ITEM.getItem()));
+
+        // Place item exporter
+        PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST, PartTypes.EXPORTER_ITEM, new ItemStack(PartTypes.EXPORTER_ITEM.getItem()));
+
+        // Place chests
+        helper.setBlock(POS.west(), Blocks.CHEST);
+        helper.setBlock(POS.east().east(), Blocks.CHEST);
+
+        // Insert items in interface chest
+        ChestBlockEntity chestIn = helper.getBlockEntity(POS.west());
+        chestIn.setItem(0, new ItemStack(Items.WHITE_WOOL));
+
+        // Fill the target chest, so that the exporter can not move anything, and starts sleeping
+        ChestBlockEntity chestOut = helper.getBlockEntity(POS.east().east());
+        for (int slot = 0; slot < chestOut.getContainerSize(); slot++) {
+            chestOut.setItem(slot, new ItemStack(Items.STONE, 64));
+        }
+
+        // Place empty variable in exporter
+        ItemStack variableAspect = new ItemStack(RegistryEntries.ITEM_VARIABLE);
+        placeVariableInWriter(helper.getLevel(), PartPos.of(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST), TunnelAspects.Write.Item.BOOLEAN_EXPORT, variableAspect);
+
+        int sleepTicks = GeneralConfig.inventoryUnchangedTickCount + GeneralConfig.inventoryUnchangedTickTimeout;
+        helper.runAfterDelay(sleepTicks, chestOut::clearContent);
+
+        // Sleeping lasts a number of ticks, however fast ticks run
+        helper.runAfterDelay(sleepTicks * 3, () -> {
+            helper.assertContainerContains(POS.east().east(), Items.WHITE_WOOL);
+            helper.assertContainerEmpty(POS.west());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testItemsImporterToInterfaceToExporterBoolean(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());

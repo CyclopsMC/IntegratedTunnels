@@ -30,6 +30,7 @@ import org.cyclops.integratedtunnels.capability.ingredient.TunnelIngredientCompo
 import org.cyclops.integratedtunnels.capability.network.TunnelNetworkCapabilityConstructors;
 import org.cyclops.integratedtunnels.command.CommandGenerateTunnels;
 import org.cyclops.integratedtunnels.core.ItemStoragePlayerWrapper;
+import org.cyclops.integratedtunnels.core.TunnelHelpers;
 import org.cyclops.integratedtunnels.core.part.ContainerInterfaceSettingsConfig;
 import org.cyclops.integratedtunnels.core.world.BlockBreakHandlerRegistry;
 import org.cyclops.integratedtunnels.core.world.BlockBreakHandlers;
@@ -67,6 +68,7 @@ public class IntegratedTunnels extends ModBaseVersionable<IntegratedTunnels> {
         modEventBus.addListener(Capabilities::registerPartCapabilities);
         modEventBus.register(new TunnelNetworkCapabilityConstructors());
         NeoForge.EVENT_BUS.addListener(ItemStoragePlayerWrapper::onTameAnimal);
+        NeoForge.EVENT_BUS.addListener(TunnelHelpers::onServerTick);
     }
 
     public void onRegistriesCreate(NewRegistryEvent event) {
