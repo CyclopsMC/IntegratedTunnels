@@ -1,9 +1,12 @@
 package org.cyclops.integratedtunnels.core;
 
 import com.google.common.collect.Lists;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +44,8 @@ import java.util.Optional;
  * @author rubensworks
  */
 public class TunnelItemHelpers {
+
+    public static final String ERROR_BLOCK_BREAK_DENIED = "aspect.integratedtunnels.error.block_break_denied";
 
     public static final IngredientPredicate<ItemStack, Integer> MATCH_NONE = new IngredientPredicate<ItemStack, Integer>(IngredientComponent.ITEMSTACK, ItemStack.EMPTY, ItemMatch.EXACT, false, true, 0, false) {
         @Override
@@ -197,7 +202,8 @@ public class TunnelItemHelpers {
      * @param matchBlock If the item form of the to-be-broken block should be matched
      *                   instead of the items that the block would drop.
      * @return The picked-up items.
-     * @throws EvaluationException If illegal movement occured and further movement should stop.
+     * @throws EvaluationException If illegal movement occured and further movement should stop,
+     *                             or if another mod (such as a chunk claim mod) denied breaking the block.
      */
     public static List<ItemStack> pickUpItems(INetwork network, IPositionedAddonsNetworkIngredients<ItemStack, Integer> ingredientsNetwork,
                                               int channel, ITunnelConnection connection, Level world, BlockPos pos, Direction side,
@@ -250,7 +256,22 @@ public class TunnelItemHelpers {
             sourceBlock.postExtract();
         }
 
+        if (sourceBlock.isBreakDenied()) {
+            GameProfile profile = PlayerHelpers.getFakePlayer((ServerLevel) world).getGameProfile();
+            throw new EvaluationException(Component.translatable(ERROR_BLOCK_BREAK_DENIED,
+                    pos.toShortString(), profile.name(), profile.id().toString()));
+        }
+
         return itemStacks;
+    }
+
+    /**
+     * @param errors Errors of an aspect.
+     * @return If the errors contain an error thrown by {@link #pickUpItems} because another mod denied breaking a block.
+     */
+    public static boolean isBlockBreakDeniedError(List<Component> errors) {
+        return errors.stream().anyMatch(error -> error.getContents() instanceof TranslatableContents contents
+                && contents.getKey().equals(ERROR_BLOCK_BREAK_DENIED));
     }
 
     /**

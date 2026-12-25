@@ -185,6 +185,7 @@
   "aspect.aspecttypes.integratedtunnels.boolean.filter.allowallifnotapplied.info": "If all ingredients should be passed if filter is disabled for ins/del.",
 
   "_comment": "Aspects",
+  "aspect.integratedtunnels.error.block_break_denied": "Another mod denied breaking the block at %s, probably a chunk claim or protection mod. Make sure this area is claimed by you, and allows fake players to break blocks. This part acts as fake player '%s' (UUID %s).",
 
   "_comment": "# Network aspects",
   "aspect.integratedtunnels.read.long.itemnetwork.count": "Network Item Count",

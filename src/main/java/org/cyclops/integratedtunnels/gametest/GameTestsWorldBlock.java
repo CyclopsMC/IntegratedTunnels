@@ -5,11 +5,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import org.cyclops.cyclopscore.gametest.GameTest;
 import org.cyclops.integrateddynamics.RegistryEntries;
 import org.cyclops.integrateddynamics.api.part.PartPos;
@@ -23,8 +26,14 @@ import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypeOperator;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypes;
 import org.cyclops.integrateddynamics.core.helper.PartHelpers;
 import org.cyclops.integratedtunnels.Reference;
+import org.cyclops.integratedtunnels.core.ExtendedFakePlayer;
+import org.cyclops.integratedtunnels.core.TunnelItemHelpers;
 import org.cyclops.integratedtunnels.part.PartTypes;
 import org.cyclops.integratedtunnels.part.aspect.TunnelAspects;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.createVariableForValue;
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.placeVariableInWriter;
@@ -531,6 +540,70 @@ public class GameTestsWorldBlock {
             // Check if the block is broken, and the silk touch drops are imported
             helper.assertBlockNotPresent(Blocks.COAL_ORE, POS.west());
             helper.assertContainerContains(POS.east().east(), Blocks.COAL_ORE.asItem());
+        });
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    public void testWorldBlockImporterBreakDeniedByOtherMod(GameTestHelper helper) {
+        setupImporterNetwork(helper, Blocks.STONE);
+
+        PartPos importer = PartPos.of(helper.getLevel(), helper.absolutePos(POS), Direction.WEST);
+        placeVariableInWriter(helper, helper.getLevel(), importer, TunnelAspects.Write.World.BLOCK_BOOLEAN_IMPORT, new ItemStack(RegistryEntries.ITEM_VARIABLE));
+
+        // Simulate a chunk claim mod that denies our fake player at the target position
+        BlockPos targetPos = helper.absolutePos(POS.west());
+        AtomicBoolean deny = new AtomicBoolean(true);
+        Consumer<BreakBlockEvent> listener = event -> {
+            if (deny.get() && event.getPlayer() instanceof ExtendedFakePlayer && event.getPos().equals(targetPos)) {
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(listener);
+
+        // Check at multiple ticks, so that the error can not disappear while the importer is sleeping or retrying
+        for (int tick = 60; tick <= 130; tick += 7) {
+            boolean last = tick + 7 > 130;
+            helper.runAfterDelay(tick, () -> {
+                try {
+                    helper.assertBlockPresent(Blocks.STONE, POS.west());
+                    helper.assertContainerEmpty(POS.east().east());
+
+                    IPartStateWriter partStateWriter = (IPartStateWriter) PartHelpers.getPart(importer).getState();
+                    List<Component> errors = partStateWriter.getErrors(TunnelAspects.Write.World.BLOCK_BOOLEAN_IMPORT);
+                    helper.assertValueEqual(errors.size(), 1, Component.literal("Error count"));
+                    helper.assertTrue(errors.getFirst().getContents() instanceof TranslatableContents contents
+                            && contents.getKey().equals(TunnelItemHelpers.ERROR_BLOCK_BREAK_DENIED), Component.literal("Unexpected error"));
+                    helper.assertValueEqual(
+                            PartTypes.IMPORTER_WORLD_BLOCK.getBlockState(PartHelpers.getPartContainerChecked(importer), Direction.WEST).getValue(IgnoredBlockStatus.STATUS),
+                            IgnoredBlockStatus.Status.ERROR,
+                            Component.literal("Block status is incorrect")
+                    );
+                } catch (RuntimeException e) {
+                    NeoForge.EVENT_BUS.unregister(listener);
+                    throw e;
+                }
+
+                // Claim settings were fixed, so the importer must recover by itself
+                if (last) {
+                    deny.set(false);
+                }
+            });
+        }
+
+        helper.runAfterDelay(200, () -> {
+            NeoForge.EVENT_BUS.unregister(listener);
+
+            helper.assertBlockNotPresent(Blocks.STONE, POS.west());
+            helper.assertContainerContains(POS.east().east(), Items.COBBLESTONE);
+
+            IPartStateWriter partStateWriter = (IPartStateWriter) PartHelpers.getPart(importer).getState();
+            helper.assertTrue(partStateWriter.getErrors(TunnelAspects.Write.World.BLOCK_BOOLEAN_IMPORT).isEmpty(), Component.literal("Active aspect has errors"));
+            helper.assertValueEqual(
+                    PartTypes.IMPORTER_WORLD_BLOCK.getBlockState(PartHelpers.getPartContainerChecked(importer), Direction.WEST).getValue(IgnoredBlockStatus.STATUS),
+                    IgnoredBlockStatus.Status.ACTIVE,
+                    Component.literal("Block status is incorrect")
+            );
+            helper.succeed();
         });
     }
 
