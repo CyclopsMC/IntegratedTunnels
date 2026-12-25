@@ -185,7 +185,7 @@
   "aspect.aspecttypes.integratedtunnels.boolean.filter.allowallifnotapplied.info": "If all ingredients should be passed if filter is disabled for ins/del.",
 
   "_comment": "Aspects",
-  "aspect.integratedtunnels.error.block_break_denied": "Another mod denied breaking the block at %s, probably a chunk claim or protection mod. Make sure this area is claimed by you, and allows fake players to break blocks. This part acts as fake player '%s' (UUID %s).",
+  "aspect.integratedtunnels.error.block_break_denied": "Breaking was denied, probably by a chunk claim. Allow fake players here, see 'Chunk Claims' in the info book.",
 
   "_comment": "# Network aspects",
   "aspect.integratedtunnels.read.long.itemnetwork.count": "Network Item Count",
@@ -505,6 +505,12 @@
 
   "info_book.integratedtunnels.world.block": "Block",
   "info_book.integratedtunnels.world.block.text1": "The &lWorld Block Importers&r and &lWorld Block Exporters&r allow you to place blocks and break them. Various aspect properties such as silk touching are available.",
+
+  "info_book.integratedtunnels.world.claims": "Chunk Claims",
+  "info_book.integratedtunnels.world.claims.text1": "Chunk claim and protection mods can prevent parts from interacting with the world. The &lWorld Block Importer&r and &lPlayer Simulator&r act as this fake player:",
+  "info_book.integratedtunnels.world.claims.text2": "[IntegratedTunnels]\n41c82c87-7afb-4024\n-bb57-13d2c99cae77",
+  "info_book.integratedtunnels.world.claims.text3": "If a claim mod denies breaking a block, the &lWorld Block Importer&r shows an error, and continues by itself once breaking is allowed again.",
+  "info_book.integratedtunnels.world.claims.text4": "To fix this, claim the chunk of the target block yourself, and allow fake players in your claim settings. If your claim mod only allows specific fake players, add the UUID above. Some claim mods also deny blocks at the edge of your claim, next to chunks you do not own. If this does not help, ask your server admin, as servers can deny fake players everywhere.",
 
   "info_book.integratedtunnels.player": "Player Simulation",
   "info_book.integratedtunnels.player.text1": "Any experienced Minecrafter knows that the less you have to click, the better. With the &lPlayer Simulator&r, you can automate away a large part of this tedious clicking. It allows you to automate clicking with any hand and item. Advanced properties allow you to change things like click positions and so on.",

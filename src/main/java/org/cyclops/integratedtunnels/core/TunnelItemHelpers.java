@@ -1,7 +1,6 @@
 package org.cyclops.integratedtunnels.core;
 
 import com.google.common.collect.Lists;
-import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.Tag;
@@ -257,9 +256,7 @@ public class TunnelItemHelpers {
         }
 
         if (sourceBlock.isBreakDenied()) {
-            GameProfile profile = PlayerHelpers.getFakePlayer((ServerLevel) world).getGameProfile();
-            throw new EvaluationException(Component.translatable(ERROR_BLOCK_BREAK_DENIED,
-                    pos.toShortString(), profile.name(), profile.id().toString()));
+            throw new EvaluationException(Component.translatable(ERROR_BLOCK_BREAK_DENIED));
         }
 
         return itemStacks;
