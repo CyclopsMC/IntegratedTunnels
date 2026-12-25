@@ -1,16 +1,15 @@
 package org.cyclops.integratedtunnels.gametest;
 
-import com.google.common.math.Stats;
+import com.google.common.collect.Lists;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.util.TimeUtil;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.apache.logging.log4j.Level;
-import org.cyclops.cyclopscore.datastructure.Wrapper;
-import org.cyclops.integrateddynamics.core.network.diagnostics.NetworkDiagnostics;
+import org.cyclops.cyclopscore.gametest.TickBenchmark;
 import org.cyclops.integratedtunnels.IntegratedTunnels;
 import org.cyclops.integratedtunnels.Reference;
 import org.cyclops.integratedtunnels.command.CommandGenerateTunnels;
@@ -20,8 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
-import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /**
  * Game tests for performance benchmarking of tunnel operations.
@@ -33,21 +31,40 @@ import java.util.function.Consumer;
  *
  * @author rubensworks
  */
-@GameTestHolder(Reference.MOD_ID)
+@GameTestHolder(GameTestsPerformance.NAMESPACE)
 @PrefixGameTestTemplate(false)
 public class GameTestsPerformance {
 
-    public static final int EXECUTION_SECONDS = 10;
+    /**
+     * The template namespace of all performance tests, so that benchmark runs can enable them without the other tests,
+     * as the structures of finished tests stay in the world and keep ticking.
+     */
+    public static final String NAMESPACE = Reference.MOD_ID + "_performance";
+
+    /**
+     * The number of unmeasured ticks after generating a network, to let it settle and to warm up the JIT.
+     */
     public static final int WARMUP_TICKS = 200;
-    public static final int TIMEOUT_TICKS = (EXECUTION_SECONDS + 20) * 20;
+    /**
+     * The number of measured rounds, of which the median is reported.
+     */
+    public static final int ROUNDS = 5;
+    /**
+     * The number of ticks of each measured round.
+     * Some presets consume ingredients, so all rounds together do not last longer than the original 10 seconds.
+     */
+    public static final int ROUND_TICKS = 40;
+    public static final int TIMEOUT_TICKS = WARMUP_TICKS + ROUNDS * ROUND_TICKS + 200;
     public static final int SIZE = 9; // Max 9, as the grid would otherwise leak out of the template.
     public static final String TEMPLATE_EMPTY = "empty10";
     public static final BlockPos START_POS = BlockPos.ZERO;
 
     /**
-     * The number of cells that are added or removed after warming up, for the churn benchmarks.
+     * The number of cells that are added or removed in each round of the churn benchmarks, one per tick.
      */
     public static final int CHURN_CELLS = 50;
+    // Churn benchmarks start with an unmeasured round
+    public static final int CHURN_TIMEOUT_TICKS = (ROUNDS + 1) * (WARMUP_TICKS + CHURN_CELLS) + 200;
 
     private static final String RESULTS_FILE = "logs/benchmark_results.txt";
 
@@ -82,25 +99,25 @@ public class GameTestsPerformance {
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_interfaces_item_idle")
     public void testPerformanceItemInterfaces(GameTestHelper helper) {
-        testPerformance(helper, "interfaces_item_idle", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "interfaces_item_idle", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generateItemInterfaces(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_interfaces_fluid_idle")
     public void testPerformanceFluidInterfaces(GameTestHelper helper) {
-        testPerformance(helper, "interfaces_fluid_idle", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "interfaces_fluid_idle", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generateFluidInterfaces(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_interfaces_energy_idle")
     public void testPerformanceEnergyInterfaces(GameTestHelper helper) {
-        testPerformance(helper, "interfaces_energy_idle", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "interfaces_energy_idle", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generateEnergyInterfaces(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_interfaces_item_idle_deep")
     public void testPerformanceItemInterfacesDeep(GameTestHelper helper) {
-        testPerformance(helper, "interfaces_item_idle_deep", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "interfaces_item_idle_deep", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generateItemInterfacesDeep(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
@@ -110,31 +127,31 @@ public class GameTestsPerformance {
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_items_transfer")
     public void testPerformanceItemTransfer(GameTestHelper helper) {
-        testPerformance(helper, "items_transfer", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "items_transfer", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generateItemTransfer(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_fluids_transfer")
     public void testPerformanceFluidTransfer(GameTestHelper helper) {
-        testPerformance(helper, "fluids_transfer", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "fluids_transfer", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generateFluidTransfer(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_energy_transfer")
     public void testPerformanceEnergyTransfer(GameTestHelper helper) {
-        testPerformance(helper, "energy_transfer", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "energy_transfer", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generateEnergyTransfer(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_items_transfer_predicate")
     public void testPerformanceItemTransferPredicate(GameTestHelper helper) {
-        testPerformance(helper, "items_transfer_predicate", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "items_transfer_predicate", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generateItemTransferPredicate(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_items_filtering_interfaces")
     public void testPerformanceItemFilteringInterfaces(GameTestHelper helper) {
-        testPerformance(helper, "items_filtering_interfaces", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "items_filtering_interfaces", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generateItemFilteringInterfaces(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
@@ -144,7 +161,7 @@ public class GameTestsPerformance {
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_items_index_query")
     public void testPerformanceItemIndexQuery(GameTestHelper helper) {
-        testPerformance(helper, "items_index_query", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "items_index_query", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generateItemIndexQuery(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
@@ -152,24 +169,21 @@ public class GameTestsPerformance {
      * Topology churn: the cost of registering and unregistering positions in the ingredient networks.
      */
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_interfaces_item_append")
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = CHURN_TIMEOUT_TICKS, batch = "performance_interfaces_item_append")
     public void testPerformanceItemInterfacesAppend(GameTestHelper helper) {
-        testPerformance(helper, "interfaces_item_append", (measureServerTickTimeNow) -> {
-            CommandGenerateTunnels.TunnelsGenerationHelper.generateEmptyGrid(helper.getLevel(), helper.absolutePos(START_POS), SIZE);
-            addInterfacesPostWarmup(helper, CHURN_CELLS, WARMUP_TICKS);
-            // Measure server tick time right after the interfaces have been added
-            helper.runAfterDelay(WARMUP_TICKS + CHURN_CELLS, measureServerTickTimeNow);
-        });
+        List<BlockPos> cells = CommandGenerateTunnels.TunnelsGenerationHelper.getCells(helper.absolutePos(START_POS), SIZE);
+        benchmarkChurn(helper, "interfaces_item_append",
+                () -> CommandGenerateTunnels.TunnelsGenerationHelper.generateEmptyGrid(helper.getLevel(), helper.absolutePos(START_POS), SIZE),
+                index -> CommandGenerateTunnels.TunnelsGenerationHelper.addItemInterfaceCell(helper.getLevel(), cells.get(index),
+                        index * CommandGenerateTunnels.TunnelsGenerationHelper.DEFAULT_VARIETY));
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_interfaces_item_remove")
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = CHURN_TIMEOUT_TICKS, batch = "performance_interfaces_item_remove")
     public void testPerformanceItemInterfacesRemove(GameTestHelper helper) {
-        testPerformance(helper, "interfaces_item_remove", (measureServerTickTimeNow) -> {
-            CommandGenerateTunnels.TunnelsGenerationHelper.generateItemInterfaces(helper.getLevel(), helper.absolutePos(START_POS), SIZE);
-            removeInterfacesPostWarmup(helper, CHURN_CELLS, WARMUP_TICKS);
-            // Measure server tick time right after the interfaces have been removed
-            helper.runAfterDelay(WARMUP_TICKS + CHURN_CELLS, measureServerTickTimeNow);
-        });
+        List<BlockPos> cells = CommandGenerateTunnels.TunnelsGenerationHelper.getCells(helper.absolutePos(START_POS), SIZE);
+        benchmarkChurn(helper, "interfaces_item_remove",
+                () -> CommandGenerateTunnels.TunnelsGenerationHelper.generateItemInterfaces(helper.getLevel(), helper.absolutePos(START_POS), SIZE),
+                index -> CommandGenerateTunnels.TunnelsGenerationHelper.removeCell(helper.getLevel(), cells.get(index)));
     }
 
     /*
@@ -178,84 +192,94 @@ public class GameTestsPerformance {
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_world_block_churn")
     public void testPerformanceWorldBlockChurn(GameTestHelper helper) {
-        testPerformance(helper, "world_block_churn", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "world_block_churn", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generateWorldBlockChurn(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_world_entityitem_churn")
     public void testPerformanceWorldEntityItemChurn(GameTestHelper helper) {
-        testPerformance(helper, "world_entityitem_churn", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "world_entityitem_churn", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generateWorldEntityItemChurn(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_player_simulator")
     public void testPerformancePlayerSimulators(GameTestHelper helper) {
-        testPerformance(helper, "player_simulator", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "player_simulator", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generatePlayerSimulators(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_player_simulator_bow")
     public void testPerformancePlayerSimulatorsBow(GameTestHelper helper) {
-        testPerformance(helper, "player_simulator_bow", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "player_simulator_bow", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generatePlayerSimulatorsBow(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
     @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT_TICKS, batch = "performance_player_simulator_bow_deep")
     public void testPerformancePlayerSimulatorsBowDeep(GameTestHelper helper) {
-        testPerformance(helper, "player_simulator_bow_deep", (measureServerTickTimeNow) ->
+        benchmarkSteadyState(helper, "player_simulator_bow_deep", () ->
                 CommandGenerateTunnels.TunnelsGenerationHelper.generatePlayerSimulatorsBowDeep(helper.getLevel(), helper.absolutePos(START_POS), SIZE));
     }
 
     /**
-     * Construct the given network, let it warm up, and measure its performance for {@link #EXECUTION_SECONDS}.
+     * Measure a network that does not change, over several rounds after a warmup.
      * @param helper The game test helper.
-     * @param networkName The name of the network preset, used as benchmark identifier.
-     * @param networkConstructor Constructs the network.
-     *                           It is passed a runnable that captures the server tick time at the moment it is called,
-     *                           which is useful for presets that only cause load during a part of the measurement.
+     * @param preset The benchmark preset.
+     * @param setup Generates the network.
      */
-    public static void testPerformance(GameTestHelper helper, String networkName, Consumer<Runnable> networkConstructor) {
+    public static void benchmarkSteadyState(GameTestHelper helper, String preset, Runnable setup) {
         if (!isBenchmarkingEnabled()) {
             IntegratedTunnels.clog(Level.INFO, "Performance benchmarking disabled (PERFORMANCE_BENCHMARK_ENABLED not set)");
             helper.succeed();
             return;
         }
 
-        ensureResultsDirectory();
+        setup.run();
+        List<TickBenchmark.Phase> phases = Lists.newArrayList(TickBenchmark.Phase.unmeasured(WARMUP_TICKS));
+        for (int round = 0; round < ROUNDS; round++) {
+            phases.add(TickBenchmark.Phase.measured(ROUND_TICKS));
+        }
+        succeedWhenDone(helper, TickBenchmark.start(phases), preset, () -> clearGrid(helper));
+    }
 
-        // Calculate average server-wide tick time
-        Wrapper<Double> avgServerTickTime = new Wrapper<>(0D);
-        Runnable measureServerTickTimeNow = () -> avgServerTickTime.set(Stats.meanOf(helper.getLevel().getServer().getTickTimesNanos()) / TimeUtil.NANOSECONDS_PER_MILLISECOND);
-        networkConstructor.accept(measureServerTickTimeNow);
+    /**
+     * Measure the ticks in which a network is modified, by adding or removing a cell in each tick.
+     * Each round starts from a newly generated network, of which the first round is not measured.
+     * @param helper The game test helper.
+     * @param preset The benchmark preset.
+     * @param setup Generates the network.
+     * @param modification Modifies the network, taking the index of the modification within the round.
+     */
+    public static void benchmarkChurn(GameTestHelper helper, String preset, Runnable setup, IntConsumer modification) {
+        if (!isBenchmarkingEnabled()) {
+            IntegratedTunnels.clog(Level.INFO, "Performance benchmarking disabled (PERFORMANCE_BENCHMARK_ENABLED not set)");
+            helper.succeed();
+            return;
+        }
 
-        // Measure the network performance
-        String measurementId = networkName + "_" + System.currentTimeMillis();
-        Wrapper<UUID> measurementUUID = new Wrapper<>();
-        helper.runAfterDelay(WARMUP_TICKS, () -> {
-            // Wait a few seconds to warm up the code before starting measurement
-            measurementUUID.set(NetworkDiagnostics.getInstance().startMeasurementWithoutPlayer(measurementId, EXECUTION_SECONDS));
-        });
+        List<TickBenchmark.Phase> phases = Lists.newArrayList();
+        for (int round = 0; round <= ROUNDS; round++) {
+            phases.add(new TickBenchmark.Phase(WARMUP_TICKS, false, setup, tick -> {}, () -> {}));
+            phases.add(new TickBenchmark.Phase(CHURN_CELLS, round > 0, () -> {}, modification, () -> clearGrid(helper)));
+        }
+        succeedWhenDone(helper, TickBenchmark.start(phases), preset, () -> {});
+    }
 
-        // Wait for measurement to complete, then retrieve results
+    private static void succeedWhenDone(GameTestHelper helper, TickBenchmark benchmark, String preset, Runnable cleanup) {
         helper.succeedWhen(() -> {
-            if (measurementUUID.get() == null || !NetworkDiagnostics.getInstance().isMeasurementComplete(measurementUUID.get())) {
-                throw new GameTestAssertException("Measurement did not complete in time: " + measurementId);
+            if (!benchmark.isDone()) {
+                throw new GameTestAssertException("Benchmark did not complete in time: " + preset);
             }
 
-            double avgTickTime = NetworkDiagnostics.getInstance().getMeasurementAverageTickTime(measurementUUID.get());
-            NetworkDiagnostics.getInstance().clearMeasurement(measurementUUID.get());
-
-            // Calculate average server-wide tick time
-            if (avgServerTickTime.get() == 0D) {
-                measureServerTickTimeNow.run();
-            }
-
-            List<String> results = new ArrayList<>();
-            results.add(String.format("preset=%s size=%d avgNetworkTickTime=%.2f avgServerTickTime=%.2f", networkName, SIZE, avgTickTime, avgServerTickTime.get()));
-            writeResults(results, true);
-
-            CommandGenerateTunnels.TunnelsGenerationHelper.clearGrid(helper.getLevel(), helper.absolutePos(START_POS), SIZE);
+            ensureResultsDirectory();
+            writeResults(List.of(benchmark.formatResults(preset, SIZE)), true);
+            cleanup.run();
         });
+    }
+
+    private static void clearGrid(GameTestHelper helper) {
+        CommandGenerateTunnels.TunnelsGenerationHelper.clearGrid(helper.getLevel(), helper.absolutePos(START_POS), SIZE);
+        // Removed containers spill their contents, which would otherwise keep ticking in later rounds and tests
+        helper.killAllEntitiesOfClass(ItemEntity.class);
     }
 
     private static void ensureResultsDirectory() {
@@ -276,31 +300,6 @@ public class GameTestsPerformance {
             Files.write(Paths.get(RESULTS_FILE), content.getBytes());
         } catch (IOException e) {
             throw new RuntimeException(e);
-        }
-    }
-
-    /**
-     * Add one item interface with a filled chest per tick, starting at the given delay.
-     */
-    private static void addInterfacesPostWarmup(GameTestHelper helper, int count, int delayOffset) {
-        List<BlockPos> cells = CommandGenerateTunnels.TunnelsGenerationHelper.getCells(helper.absolutePos(START_POS), SIZE);
-        for (int i = 0; i < Math.min(count, cells.size()); i++) {
-            final BlockPos cell = cells.get(i);
-            final int index = i;
-            helper.runAfterDelay(delayOffset + i, () -> CommandGenerateTunnels.TunnelsGenerationHelper
-                    .addItemInterfaceCell(helper.getLevel(), cell, index * CommandGenerateTunnels.TunnelsGenerationHelper.DEFAULT_VARIETY));
-        }
-    }
-
-    /**
-     * Remove one item interface with its chest per tick, starting at the given delay.
-     */
-    private static void removeInterfacesPostWarmup(GameTestHelper helper, int count, int delayOffset) {
-        List<BlockPos> cells = CommandGenerateTunnels.TunnelsGenerationHelper.getCells(helper.absolutePos(START_POS), SIZE);
-        for (int i = 0; i < Math.min(count, cells.size()); i++) {
-            final BlockPos cell = cells.get(i);
-            helper.runAfterDelay(delayOffset + i, () -> CommandGenerateTunnels.TunnelsGenerationHelper
-                    .removeCell(helper.getLevel(), cell));
         }
     }
 }
