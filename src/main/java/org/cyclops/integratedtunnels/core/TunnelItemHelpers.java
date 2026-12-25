@@ -16,6 +16,7 @@ import org.cyclops.commoncapabilities.api.capability.itemhandler.ItemMatch;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
 import org.cyclops.commoncapabilities.api.ingredient.storage.IIngredientComponentStorage;
 import org.cyclops.cyclopscore.helper.IModHelpers;
+import org.cyclops.integrateddynamics.RegistryEntries;
 import org.cyclops.integrateddynamics.api.evaluate.EvaluationException;
 import org.cyclops.integrateddynamics.api.evaluate.operator.IOperator;
 import org.cyclops.integrateddynamics.api.evaluate.variable.IValueTypeListProxy;
@@ -256,7 +257,8 @@ public class TunnelItemHelpers {
         }
 
         if (sourceBlock.isBreakDenied()) {
-            throw new EvaluationException(Component.translatable(ERROR_BLOCK_BREAK_DENIED));
+            throw new EvaluationException(Component.translatable(ERROR_BLOCK_BREAK_DENIED,
+                    Component.translatable(RegistryEntries.ITEM_ON_THE_DYNAMICS_OF_INTEGRATION.get().getDescriptionId())));
         }
 
         return itemStacks;

@@ -185,7 +185,7 @@
   "aspect.aspecttypes.integratedtunnels.boolean.filter.allowallifnotapplied.info": "If all ingredients should be passed if filter is disabled for ins/del.",
 
   "_comment": "Aspects",
-  "aspect.integratedtunnels.error.block_break_denied": "Breaking was denied, probably by a chunk claim. Allow fake players here, see 'Chunk Claims' in the info book.",
+  "aspect.integratedtunnels.error.block_break_denied": "Breaking was denied, probably by a chunk claim. Allow fake players here, see Chunk Claims in '%s'.",
 
   "_comment": "# Network aspects",
   "aspect.integratedtunnels.read.long.itemnetwork.count": "Network Item Count",
