@@ -107,6 +107,13 @@
             <appendix type="minecraft:crafting">integratedtunnels:crafting/part_importer_world_block</appendix>
             <appendix_list factory="integrateddynamics:part_aspects">integratedtunnels:importer_world_block</appendix_list>
         </section>
+
+        <section name="info_book.integratedtunnels.world.claims">
+            <paragraph>info_book.integratedtunnels.world.claims.text1</paragraph>
+            <paragraph>info_book.integratedtunnels.world.claims.text2</paragraph>
+            <paragraph>info_book.integratedtunnels.world.claims.text3</paragraph>
+            <paragraph>info_book.integratedtunnels.world.claims.text4</paragraph>
+        </section>
     </section>
 
     <section name="info_book.integratedtunnels.player">

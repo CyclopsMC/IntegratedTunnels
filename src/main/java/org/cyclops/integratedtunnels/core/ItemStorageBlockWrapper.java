@@ -70,6 +70,7 @@ public class ItemStorageBlockWrapper implements IIngredientComponentStorage<Item
     private IBlockBreakHandler blockBreakHandler = null;
     private List<ItemStack> cachedDrops = null;
     private boolean extracted = false;
+    private boolean breakDenied = false;
     private ItemStack insertedItem;
 
     public ItemStorageBlockWrapper(boolean writeOnly, ServerLevel world, BlockPos pos, Direction side, InteractionHand hand,
@@ -153,6 +154,28 @@ public class ItemStorageBlockWrapper implements IIngredientComponentStorage<Item
         return extracted;
     }
 
+    /**
+     * @return If another mod, such as a chunk claim mod, canceled the break event of the block.
+     */
+    public boolean isBreakDenied() {
+        return breakDenied;
+    }
+
+    /**
+     * Check if another mod, such as a chunk claim mod, currently denies breaking the given block,
+     * without breaking it.
+     * @param world The world.
+     * @param pos The block position.
+     * @param side The side the block is accessed from.
+     * @param hand The hand the block is broken with.
+     * @return If breaking is denied.
+     */
+    public static boolean isBreakDenied(ServerLevel world, BlockPos pos, Direction side, InteractionHand hand) {
+        Player player = PlayerHelpers.getFakePlayer(world);
+        PlayerHelpers.setPlayerState(player, hand, pos, 0, 0, 0, side, false);
+        return NeoForge.EVENT_BUS.post(new BreakBlockEvent(world, pos, world.getBlockState(pos), player)).isCanceled();
+    }
+
     @Nullable
     public List<ItemStack> getCachedDrops() {
         return cachedDrops;
@@ -207,6 +230,7 @@ public class ItemStorageBlockWrapper implements IIngredientComponentStorage<Item
                         }
                         return cachedDrops = drops;
                     }
+                    breakDenied = true;
                 }
             }
         }
