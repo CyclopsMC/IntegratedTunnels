@@ -67,7 +67,7 @@ ingredients out of the network into the cell, plus an importer that pulls them b
 | --- | --- |
 | `items_transfer` | Items are continuously exported and imported again |
 | `fluids_transfer` | Fluids are continuously exported and imported again |
-| `energy_transfer` | Energy is continuously exported and imported again |
+| `energy_transfer` | Energy is continuously exported and imported again. All energy starts in the battery that networks insert into first, as energy would otherwise move into it out of a number of batteries that depends on the coordinates of the grid |
 | `items_transfer_predicate` | As `items_transfer`, but driven by predicate aspects, which additionally measures the cost of evaluating a predicate per candidate ingredient. The predicate matches on the raw item, because itemstack equality also compares stack sizes |
 | `items_filtering_interfaces` | As `items_transfer`, but with filtering item interfaces as network storage |
 
@@ -247,7 +247,8 @@ The thresholds must exceed the differences between two runs of the same commit o
 These can be measured by running the `Performance` workflow manually (`workflow_dispatch`) without a `base` input,
 which compares a commit against itself.
 Run this several times (manual runs do not cancel each other), and set each threshold above the largest differences of its metric.
-The initial thresholds are those of Integrated Dynamics, and have not been calibrated for these benchmarks yet.
+The thresholds are those of Integrated Dynamics,
+except for the tick times of `energy_transfer`, which still vary up to 2x between runs, even though each run does the same work.
 The `base` input can also be set to another commit, branch or tag, to compare against it without a pull request.
 
 ## Integration with CI/CD

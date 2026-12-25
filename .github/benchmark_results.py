@@ -39,6 +39,9 @@ THRESHOLDS = {
     'SERVER LOAD': (1.2, 0.05),
     'SERVER ALLOCATION': (1.15, 50000),
     'INDEX LOAD': (1.25, 0.0001),
+    # Each run does the same work, but the tick time still varies up to 2x between runs
+    'NETWORK LOAD: energy_transfer_size_9': (1.5, 0.005),
+    'SERVER LOAD: energy_transfer_size_9': (1.5, 0.05),
 }
 DEFAULT_THRESHOLD = (1.25, 0.0)
 
