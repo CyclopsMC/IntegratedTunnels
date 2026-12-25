@@ -247,8 +247,11 @@ The thresholds must exceed the differences between two runs of the same commit o
 These can be measured by running the `Performance` workflow manually (`workflow_dispatch`) without a `base` input,
 which compares a commit against itself.
 Run this several times (manual runs do not cancel each other), and set each threshold above the largest differences of its metric.
-The thresholds are those of Integrated Dynamics,
-except for the tick times of `energy_transfer`, which still vary up to 2x between runs, even though each run does the same work.
+The thresholds are those of Integrated Dynamics, except for:
+
+- the absolute difference of `SERVER LOAD`, which is 0.5 ms, as the server load of the idle benchmarks varied up to 0.37 ms between runs of the same commit on the same runner.
+- the tick times of `energy_transfer`, which still vary up to 2x between runs, even though each run does the same work.
+
 The `base` input can also be set to another commit, branch or tag, to compare against it without a pull request.
 
 ## Integration with CI/CD

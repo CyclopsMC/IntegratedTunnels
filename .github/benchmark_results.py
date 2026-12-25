@@ -36,7 +36,8 @@ METRICS = [
 # which can be measured by running the Performance workflow manually, see PERFORMANCE_BENCHMARKING.md.
 THRESHOLDS = {
     'NETWORK LOAD': (1.2, 0.005),
-    'SERVER LOAD': (1.2, 0.05),
+    # The server load of idle benchmarks varied up to 0.37 ms between runs of the same commit on the same runner
+    'SERVER LOAD': (1.2, 0.5),
     'SERVER ALLOCATION': (1.15, 50000),
     'INDEX LOAD': (1.25, 0.0001),
     # Each run does the same work, but the tick time still varies up to 2x between runs
