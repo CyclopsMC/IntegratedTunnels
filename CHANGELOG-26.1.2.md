@@ -1,8 +1,18 @@
 # Changelog for Minecraft 26.1.2
 All notable changes to this project will be documented in this file.
 
+<a name="26.1.2-1.13.6"></a>
+## [26.1.2-1.13.6](https://github.com/CyclopsMC/IntegratedTunnels/compare/26.1.2-1.13.5...26.1.2-1.13.6) - 2026-12-26 07:50:45
+
+
+### Added
+* Show an error when a chunk claim mod denies world block importing (#418)
+
+### Fixed
+* Make importers and exporters sleep depend on tick rate instead of time (#420)
+
 <a name="26.1.2-1.13.5"></a>
-## [26.1.2-1.13.5](https://github.com/CyclopsMC/IntegratedTunnels/compare/26.1.2-1.13.4...26.1.2-1.13.5) - 2026-12-21 12:44:02
+## [26.1.2-1.13.5](https://github.com/CyclopsMC/IntegratedTunnels/compare/26.1.2-1.13.4...26.1.2-1.13.5) - 2026-12-21 12:44:02 +0100
 
 
 ### Fixed
