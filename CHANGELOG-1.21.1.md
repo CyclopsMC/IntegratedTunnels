@@ -1,8 +1,15 @@
 # Changelog for Minecraft 1.21.1
 All notable changes to this project will be documented in this file.
 
+<a name="1.21.1-1.13.4"></a>
+## [1.21.1-1.13.4](https://github.com/CyclopsMC/IntegratedTunnels/compare/1.21.1-1.13.3...1.21.1-1.13.4) - 2026-12-26 07:48:33
+
+
+### Fixed
+* Make importers and exporters sleep depend on tick rate instead of time (#420)
+
 <a name="1.21.1-1.13.3"></a>
-## [1.21.1-1.13.3](https://github.com/CyclopsMC/IntegratedTunnels/compare/1.21.1-1.13.2...1.21.1-1.13.3) - 2026-12-20 17:20:41
+## [1.21.1-1.13.3](https://github.com/CyclopsMC/IntegratedTunnels/compare/1.21.1-1.13.2...1.21.1-1.13.3) - 2026-12-20 17:20:41 +0100
 
 
 ### Fixed
